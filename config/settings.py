@@ -38,9 +38,10 @@ INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
+    # core đứng trước staticfiles để lệnh runserver của core (tự chuẩn bị database dev) được dùng.
+    'core.apps.CoreConfig',
     'django.contrib.staticfiles',
     # Các app nghiệp vụ chuẩn phân tầng
-    'core.apps.CoreConfig',
     'accounts.apps.AccountsConfig',
     'organization.apps.OrganizationConfig',
     'dots.apps.DotsConfig',
@@ -88,9 +89,11 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 
 # Database
-# Mặc định dùng SQLite - Lựa chọn số 1 cho Vibe Coding & Prototyping
+# Mặc định luôn là database PHÁT TRIỂN dev.sqlite3 (mỗi máy một file riêng, không lên git).
+# Database nghiệp vụ db.sqlite3 chỉ được mở khi đặt rõ DATABASE_NAME=db.sqlite3;
+# khi đó migrate/flush/loaddata/seed_data bị chặn (xem core/db_an_toan.py).
 database_name = os.getenv('DATABASE_NAME', '').strip()
-database_path = Path(database_name) if database_name else BASE_DIR / 'db.sqlite3'
+database_path = Path(database_name) if database_name else BASE_DIR / 'dev.sqlite3'
 if not database_path.is_absolute():
     database_path = BASE_DIR / database_path
 

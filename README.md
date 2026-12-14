@@ -44,39 +44,32 @@ cd <ten-repo>
 pip install -r requirements.txt
 ```
 
-### Bước 4: Thiết lập file cấu hình môi trường (.env)
-Tạo file `.env` từ mẫu `.env.example`:
-* **Windows**:
-  ```powershell
-  copy .env.example .env
-  ```
-* **macOS / Linux**:
-  ```bash
-  cp .env.example .env
-  ```
-Mẫu này chọn `dev.sqlite3` để phát triển riêng, không tự dùng `db.sqlite3` có thể đã chứa dữ liệu. Nếu cần mở một database SQLite khác, đổi `DATABASE_NAME` trong `.env` (đường dẫn tương đối tính từ thư mục dự án; đường dẫn tuyệt đối cũng được).
-
-### Bước 5: Tạo database phát triển và tài khoản demo
-Hai lệnh dưới đây tạo file `dev.sqlite3` mới (mỗi máy một file riêng, không đưa lên GitHub) rồi dựng khoa, 4 bộ môn, Trưởng khoa, 5 giảng viên và tài khoản quản trị:
+### Bước 4: Chạy hệ thống — database riêng được tạo tự động
 ```powershell
-python manage.py migrate
-python manage.py demo_khoi_tao
-```
-Tài khoản sau khi chạy (mật khẩu chung `Demo@2026`): `CB_TK01` (Trưởng khoa), `CB_GV01`–`CB_GV05` (giảng viên), `QT01` (quản trị). Sinh viên được đưa vào bằng bước nhập Excel trên giao diện Trưởng khoa (file mẫu ở `demo_data/`), xem [`docs/HUONG_DAN_DEMO.md`](docs/HUONG_DAN_DEMO.md).
-
-`demo_khoi_tao` tự từ chối chạy nếu `DATABASE_NAME` trống hoặc trỏ vào `db.sqlite3`. Không chạy `migrate`, `loaddata`, reset hoặc seed lên SQLite đang có dữ liệu nghiệp vụ. Muốn làm lại từ đầu: tắt server, xóa `dev.sqlite3`, chạy lại hai lệnh trên.
-
-### Bước 6: Khởi chạy máy chủ phát triển
-```bash
 python manage.py runserver
 ```
-👉 Mở trình duyệt truy cập: **`http://127.0.0.1:8000/`** (Hệ thống sẽ hiển thị ngay màn hình Đăng nhập học thuật).
+Lần chạy đầu tiên trên máy mới, hệ thống tự làm 3 việc (không cần gõ thêm lệnh nào):
+1. Tạo file `.env` từ `.env.example` nếu máy chưa có (kèm `SECRET_KEY` ngẫu nhiên riêng cho máy). File `.env` đã có thì không bao giờ bị sửa.
+2. Tạo database riêng `dev.sqlite3` trong thư mục dự án và tạo bảng (`migrate`).
+3. Database còn trống thì tạo sẵn tài khoản demo.
+
+Những lần chạy sau, nếu code mới có migration, `runserver` tự cập nhật bảng. Dòng đầu tiên khi chạy luôn in database đang dùng, ví dụ `Database: ...\dev.sqlite3 (phát triển)`.
+
+### Bước 5: Đăng nhập
+Mở **`http://127.0.0.1:8000/`**. Tài khoản demo (mật khẩu chung `Demo@2026`): `CB_TK01` (Trưởng khoa), `CB_GV01`–`CB_GV05` (giảng viên), `QT01` (quản trị). Sinh viên được đưa vào bằng bước nhập Excel trên giao diện Trưởng khoa (file mẫu ở `demo_data/`), xem [`docs/HUONG_DAN_DEMO.md`](docs/HUONG_DAN_DEMO.md).
+
+Muốn làm lại database từ đầu: tắt server, xóa `dev.sqlite3`, chạy lại `python manage.py runserver`.
+
+### Quy tắc database (đã được code tự bảo vệ)
+- Không khai báo gì thì hệ thống **luôn dùng `dev.sqlite3`**. Database nghiệp vụ `db.sqlite3` chỉ được mở khi đặt rõ `DATABASE_NAME=db.sqlite3`; khi đó dòng đầu in cảnh báo "ĐANG DÙNG DATABASE NGHIỆP VỤ" và `runserver` không tự thay đổi gì.
+- Trên `db.sqlite3`, các lệnh `migrate`, `flush`, `loaddata`, `seed_data`, `demo_khoi_tao` bị từ chối. Khi thật sự cần áp migration mới cho dữ liệu thật, người phụ trách đặt `$env:CHO_PHEP_GHI_DB_NGHIEP_VU="1"` trong cùng terminal; hệ thống tự sao lưu vào `local_backups/` trước khi chạy.
+- Không gửi file `db.sqlite3` cho người khác. Mọi file `*.sqlite3`, `.env`, `private_media/` đều bị `.gitignore` chặn, không lên GitHub.
 
 ---
 
 ## 3. TÀI KHOẢN PHÁT TRIỂN
 
-Tài khoản demo do `demo_khoi_tao` tạo (bước 5) chỉ dùng trên máy phát triển, mật khẩu `Demo@2026`. Không dùng các tài khoản và mật khẩu này cho hệ thống thật.
+Tài khoản demo (tự tạo ở bước 4 bằng `demo_khoi_tao`) chỉ dùng trên máy phát triển, mật khẩu `Demo@2026`. Không dùng các tài khoản và mật khẩu này cho hệ thống thật.
 
 ## 4. QUY TRÌNH LÀM VIỆC & GIT
 
@@ -88,8 +81,6 @@ Tài khoản demo do `demo_khoi_tao` tạo (bước 5) chỉ dùng trên máy ph
 git checkout <nhanh-cua-ban>      # duy hoặc duc
 git pull origin main              # lấy code mới nhất đã được duyệt
 ```
-
-Nếu code mới có migration, chạy `python manage.py migrate` (trên `dev.sqlite3` của máy mình) trước khi `runserver`.
 
 Đọc `AGENT_CONTEXT.md` và checklist sprint hiện tại. Nếu working tree có thay đổi chưa rõ chủ sở hữu, xem diff và giữ nguyên; không ghi đè.
 

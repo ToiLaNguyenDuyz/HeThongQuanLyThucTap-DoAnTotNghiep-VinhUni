@@ -11,10 +11,11 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 | Tip/working tree | Các thay đổi của phiên demo 2026-12-11 và rà soát 2026-12-12 đã commit trong `69b1b92`. Chưa triển khai server |
 | Nhánh thành viên | `duy` và `duc`, tách từ `main`; mỗi người làm trên nhánh của mình, mở PR vào `main`, nhóm duyệt rồi mới merge |
 | `dev.sqlite3` | 2026-12-12: đã xóa toàn bộ dữ liệu mẫu (đợt, sinh viên, hồ sơ, đề tài, minh chứng, điểm, thông báo, nhật ký, phiên) và 11 tệp tải lên chỉ dữ liệu mẫu dùng. Chỉ còn khoa, 4 bộ môn, vai trò và 7 tài khoản `CB_TK01`, `CB_GV01–05`, `QT01` (mật khẩu `Demo@2026`). Bản sao lưu trước khi xóa ở `local_backups/` (bị `.gitignore`). `db.sqlite3` không bị động tới |
+| Chọn database | Từ 2026-12-12: không đặt `DATABASE_NAME` → mặc định `dev.sqlite3` (trước đây là `db.sqlite3`). `manage.py` tự tạo `.env` từ `.env.example` nếu máy chưa có (không ghi đè `.env` đã có). `core/management/commands/runserver.py` in database đang dùng; với database dev tự `migrate` và tự `demo_khoi_tao` khi chưa có người dùng; với `db.sqlite3` chỉ cảnh báo. `core/db_an_toan.py` chặn `migrate`/`flush`/`loaddata`/`seed_data` trên `db.sqlite3` trừ khi `CHO_PHEP_GHI_DB_NGHIEP_VU=1` (tự sao lưu vào `local_backups/` trước). `core` đứng trước `staticfiles` trong `INSTALLED_APPS` để `runserver` của core được dùng. Test: `core/tests_db_an_toan.py` |
 | Giai đoạn đang làm | UC01–31 đã có code; bản local qua check/test/smoke test. Còn xem giao diện trực quan khi browser khả dụng |
 | Sprint 5 | UC19–24/31 đã được đối chiếu và triển khai bằng dữ liệu thật: báo cáo cuối, phiếu chấm, phân công phản biện/hội đồng và xác minh nơi thực tập. Regression mới nhất toàn dự án đạt 144/144 |
 | Sprint 6 | UC25–27 đã có preview, chốt nguyên tử, snapshot, dashboard Trưởng khoa và cổng kết quả đúng chủ hồ sơ. Chặn điểm/trọng số không hợp lệ và không hiện điểm cuối một phần |
-| Kiểm thử | Toàn bộ hồi quy đạt **201/201** test (2026-12-12, database test cô lập); `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
+| Kiểm thử | Toàn bộ hồi quy đạt **211/211** test (2026-12-12, database test cô lập); `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
 | Database | Một migration `dots/0004_doi_nhan_loai_dot` chỉ đổi nhãn choices (sqlmigrate: no-op, không đổi dữ liệu). SQLite nghiệp vụ không được dùng làm test data |
 
 ## Chuẩn bị demo localhost — 2026-12-11 (Claude Code, chưa commit)

@@ -33,7 +33,7 @@ Remove-Item .\dev.sqlite3
 .\.venv\Scripts\python.exe manage.py demo_khoi_tao
 ```
 
-Lệnh `demo_khoi_tao` từ chối chạy nếu chưa đặt `DATABASE_NAME` hoặc nếu tên file là `db.sqlite3`.
+Lệnh `demo_khoi_tao` từ chối chạy nếu database là `db.sqlite3`. Không đặt `DATABASE_NAME` thì hệ thống mặc định dùng `dev.sqlite3`; `runserver` cũng tự dựng lại tài khoản demo khi `dev.sqlite3` còn trống.
 
 ## 1. Tài khoản có sẵn trong `dev.sqlite3`
 

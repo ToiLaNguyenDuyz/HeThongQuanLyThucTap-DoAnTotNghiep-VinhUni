@@ -5,16 +5,14 @@ Chỉ tạo phần nền mà giao diện chưa có chỗ nhập: vai trò, khoa,
 giảng viên, quản trị viên và tài khoản đăng nhập. Đợt, sinh viên, phân công, đề tài,
 minh chứng, điểm... được nhập qua giao diện trong lúc trình bày.
 
-An toàn: từ chối chạy nếu biến môi trường DATABASE_NAME chưa được đặt hoặc database
-đang trỏ tới file db.sqlite3.
+An toàn: từ chối chạy nếu database đang trỏ tới file db.sqlite3. Không đặt DATABASE_NAME
+thì dự án mặc định dùng dev.sqlite3. Lệnh runserver tự gọi lệnh này khi database dev còn trống.
 
-Ví dụ (PowerShell, cùng một terminal):
-    $env:DATABASE_NAME = "dev.sqlite3"
+Ví dụ (PowerShell):
     .\\.venv\\Scripts\\python.exe manage.py demo_khoi_tao
     .\\.venv\\Scripts\\python.exe manage.py demo_khoi_tao --xuat-excel demo_data\\danh_sach_sinh_vien_demo.xlsx
     .\\.venv\\Scripts\\python.exe manage.py demo_khoi_tao --cap-mat-khau
 """
-import os
 from pathlib import Path
 
 from django.conf import settings
@@ -82,12 +80,7 @@ class Command(BaseCommand):
 
     # ------------------------------------------------------------------ an toàn
     def _kiem_tra_database(self):
-        env_name = os.environ.get("DATABASE_NAME", "").strip()
         db_name = Path(str(settings.DATABASES["default"]["NAME"])).name.lower()
-        if not env_name:
-            raise CommandError(
-                "Chưa đặt DATABASE_NAME. Hãy chạy: $env:DATABASE_NAME = \"dev.sqlite3\" trong cùng terminal."
-            )
         if db_name == "db.sqlite3":
             raise CommandError("Từ chối chạy: database đang trỏ tới db.sqlite3 (database nghiệp vụ).")
         return settings.DATABASES["default"]["NAME"]

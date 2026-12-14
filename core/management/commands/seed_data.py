@@ -21,6 +21,9 @@ class Command(BaseCommand):
     help = "Khởi tạo dữ liệu nền tảng ban đầu (Khoa, Bộ môn, Vai trò, Trưởng khoa, Giảng viên, Đợt mẫu)"
 
     def handle(self, *args, **options):
+        from django.conf import settings as _settings
+        from core.db_an_toan import kiem_tra_lenh_ghi
+        kiem_tra_lenh_ghi("seed_data", _settings.DATABASES["default"]["NAME"], stdout=self.stdout)
         # 1. Create a local superuser only when an explicit password is provided.
         if not User.objects.filter(username="admin").exists():
             initial_admin_password = os.getenv("DJANGO_SUPERUSER_PASSWORD", "").strip()
