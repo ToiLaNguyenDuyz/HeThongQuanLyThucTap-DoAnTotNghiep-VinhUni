@@ -23,14 +23,14 @@ Dành cho các thành viên trong nhóm khi vừa tải (clone) mã nguồn về
 
 ### Xem bản giao diện của Duy
 
-Bản giao diện công khai và các hiệu ứng đang ở nhánh `duy`, chưa gộp vào `main`. Nhóm trưởng có thể lấy bản này bằng:
+Bản giao diện công khai và các hiệu ứng đang ở nhánh `duy` trong [fork của Duy](https://github.com/ToiLaNguyenDuyz/HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni/tree/duy), chưa gộp vào `main` của repo nhóm. Nhóm trưởng có thể xem [pull request nháp #1](https://github.com/manhvenn05-design/HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni/pull/1) hoặc lấy bản này bằng:
 
 ```powershell
-git clone --branch duy https://github.com/manhvenn05-design/HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni.git
+git clone --branch duy https://github.com/ToiLaNguyenDuyz/HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni.git
 cd HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni
 ```
 
-Sau khi thực hiện các bước cài đặt bên dưới, mở `http://127.0.0.1:8000/` để xem trang chủ công khai, hoặc `/login/` để vào hệ thống. Nếu đã clone repo, dùng `git fetch origin` rồi `git switch duy` (chỉ khi không có thay đổi cục bộ cần giữ).
+Sau khi thực hiện các bước cài đặt bên dưới, mở `http://127.0.0.1:8000/` để xem trang chủ công khai, hoặc `/login/` để vào hệ thống. Pull request chỉ để xem và thảo luận; nhóm trưởng quyết định khi nào gộp vào `main`.
 
 ### Bước 1: Tải mã nguồn về máy
 ```bash

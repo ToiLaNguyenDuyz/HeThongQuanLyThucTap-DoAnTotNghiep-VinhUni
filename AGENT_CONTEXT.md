@@ -128,6 +128,7 @@ Trước phát hành cần rà giao diện Sprint 4–6 và quản trị trên t
 - Menu con, thông báo và bộ chọn đợt có chuyển động đóng mở ngắn; thanh bên giữ họa tiết trống đồng khi thu gọn. Tùy chọn tắt hiệu ứng trang trí không tắt lịch/countdown.
 - Đã kiểm tra `manage.py check` và cú pháp JavaScript, cùng các thao tác chính trên localhost. Chưa chạy toàn bộ bộ test Django hoặc đo FPS trên máy khác. Không thay đổi model, migration hoặc dữ liệu SQLite.
 - Cách lấy nhánh và chạy bản này có trong `README.md` mục “Xem bản giao diện của Duy”.
+- Repo nhóm từ chối quyền push của tài khoản `ToiLaNguyenDuyz` (HTTP 403). Đã push nhánh `duy` lên fork `ToiLaNguyenDuyz/HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni` và mở pull request nháp #1 về `manhvenn05-design:main`; chưa merge.
 
 ## Quy trình bàn giao giữa hai AI
 
