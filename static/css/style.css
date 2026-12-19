@@ -18,7 +18,7 @@ body {
   color: var(--text);
 }
 #mainSidebar {
-  background: #4d1420 !important;
+  background: var(--color-primary-fill, #4d1420) !important;
   border-color: #691d2c !important;
 }
 #mainSidebar .drum-watermark {
@@ -112,7 +112,7 @@ body {
   top: -60px;
   left: 12px;
   z-index: 100000;
-  background: #fff;
+  background: var(--color-surface, #fff);
   color: var(--brand);
   padding: 8px 12px;
   border: 2px solid var(--brand);
@@ -169,7 +169,7 @@ button:disabled {
   border: 1px solid var(--border);
   border-radius: 7px;
   padding: 6px 8px;
-  background: #fff;
+  background: var(--color-surface, #fff);
   color: var(--brand-deep);
   font-weight: 600;
   font-size: 11px;
@@ -188,7 +188,7 @@ main {
   min-width: 0;
 }
 #mainContent {
-  background-color: #f5f7fa;
+  background-color: var(--color-background, #f5f7fa);
   background-image: linear-gradient(180deg, rgba(255,255,255,.12), rgba(250,247,248,.2)), url('../images/workspace-pattern.svg?v=2');
   background-position: center top, center top;
   background-size: auto, 960px 560px;
@@ -313,7 +313,7 @@ main :is(.rounded-2xl, .rounded-xl) {
     border: 1px solid var(--border);
     border-radius: 8px;
     color: var(--brand-deep);
-    background: #fff;
+    background: var(--color-surface, #fff);
   }
   .app-header {
     height: 64px;
@@ -330,7 +330,7 @@ main :is(.rounded-2xl, .rounded-xl) {
   .app-header > div:first-of-type span:first-child {
     font-size: 11px;
   }
-  .app-header > div:first-of-type span:last-child {
+  .app-header > div:first-of-type > div > span:last-child {
     display: none;
   }
   .header-actions .font-bold.uppercase {
@@ -393,18 +393,16 @@ main :is(.rounded-2xl, .rounded-xl) {
     opacity: 0.16 !important;
   }
 }
-.login-page .max-w-\[490px\] > div:first-child {
-  background: #fff;
-  backdrop-filter: none;
+.login-page .login-card {
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: 20px 27px;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
-  box-shadow: var(--shadow);
+  box-shadow: 0 22px 54px -22px #08071480, 0 0 0 4px #c9ab7914;
 }
-.login-page .max-w-\[490px\] > div:last-child {
-  color: #e6ecf3;
+.login-page .login-footer {
+  color: #f7f3f1;
+  text-shadow: 0 1px 3px #0009;
 }
-.login-page .max-w-\[490px\] > div:last-child p:last-child {
-  color: #b8c9d9;
-}
-.login-page h1 {
-  white-space: normal;
-}
+.login-page h1 { white-space: normal; }

@@ -1,6 +1,6 @@
 /*
  * Seasonal UI — trang trí theo mùa / ngày lễ, thuần giao diện.
- * Nguyên tắc: tĩnh là mặc định, chuyển động chỉ là điểm nhấn hiếm (mở trang + 60–180s/lần),
+ * Nguyên tắc: tĩnh là mặc định, chuyển động chỉ là điểm nhấn hiếm (mở trang + 20–45s/lần trên trang công khai),
  * chỉ trong các vùng được quy hoạch (logo, thanh header, banner), không phủ toàn màn hình.
  */
 (() => {
@@ -12,7 +12,7 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const NAMES = {spring: 'Mùa xuân', summer: 'Mùa hạ', autumn: 'Mùa thu', winter: 'Mùa đông'};
   const RANGE = {spring: 'tháng 2 – 4', summer: 'tháng 5 – 7', autumn: 'tháng 8 – 10', winter: 'tháng 11 – 1'};
-  const P = A.palette;
+
 
   // ---------- Chế độ xem trước (chỉ trên localhost) ----------
   const isDev = /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/.test(location.hostname);
@@ -46,31 +46,47 @@
   let state = {};
   const resolve = () => {
     const today = getToday();
-    const season = NAMES[dev.season] ? dev.season : C.seasonOfMonth(today.m);
+    const chosen = window.VinhUniAppearance?.get().season || 'auto';
+    let season = NAMES[chosen] ? chosen : (NAMES[dev.season] ? dev.season : C.seasonOfMonth(today.m));
     const hol = dev.theme === 'none' ? null : C.activeTheme(today);
     let theme = season;
-    if (dev.theme && dev.theme !== 'none') theme = dev.theme; else if (hol) theme = hol.ev.theme;
+    if (dev.theme && dev.theme !== 'none') theme = dev.theme; else if (hol && !NAMES[chosen]) theme = hol.ev.theme;
+    if (theme === 'tet') season = 'spring';
+    if (theme === 'xmas') season = 'winter';
     state = {today, season, theme, next: C.nextEvent(today)};
   };
 
   // ---------- Dựng nội dung tĩnh ----------
-  const logoLayers = new Set();
   const decorateLogos = () => {
     for (const wrap of $$('[data-logo-deco]')) {
-      let badge = wrap.querySelector('.sd-badge'), fx = wrap.querySelector('.sd-logo-fx');
-      if (!badge) { badge = document.createElement('span'); badge.className = 'sd-badge'; badge.setAttribute('aria-hidden', 'true'); wrap.append(badge); }
-      if (!fx) { fx = document.createElement('span'); fx.className = 'sd-logo-fx'; fx.setAttribute('aria-hidden', 'true'); wrap.append(fx); }
+      let badge = wrap.querySelector('.sd-badge');
+      if (mode === 'off') { badge?.remove(); continue; }
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'sd-badge';
+        badge.setAttribute('aria-hidden', 'true');
+        wrap.append(badge);
+      }
+      if (badge.dataset.theme === state.theme) continue;
       badge.dataset.theme = state.theme;
-      badge.innerHTML = mode === 'off' ? '' : A.badge(state.theme);
+      badge.innerHTML = A.badge(state.theme);
     }
   };
   const decorateArt = () => {
-    for (const el of $$('[data-season-art]')) {
-      el.dataset.theme = state.theme;
-      // Dashboard cards often hold figures and actions: leave those surfaces clear.
-      if (mode === 'off' || !el.closest('.hero, .login-stage')) el.innerHTML = '';
-      else if (el.classList.contains('season-art--login') && ['winter', 'xmas'].includes(state.theme)) el.innerHTML = A.loginAccent();
-      else el.innerHTML = A.art(state.theme);
+    for (const header of $$('.site-header, .app-header')) {
+      let garden = header.querySelector('.sd-garden');
+      if (mode === 'off') { garden?.remove(); continue; }
+      if (!garden) {
+        garden = document.createElement('span');
+        garden.className = 'sd-garden';
+        garden.setAttribute('aria-hidden','true');
+        header.append(garden);
+      }
+      if (garden.dataset.season === state.season) continue;
+      garden.dataset.season = state.season;
+      garden.innerHTML = ['left','right'].map(side =>
+        '<span class="sd-branch sd-branch--' + side + '">' + A.branch(state.season,side==='right') + '</span>'
+      ).join('');
     }
   };
   const ensureStrips = () => {
@@ -82,13 +98,13 @@
     ensureStrips();
     for (const s of $$('.sd-header-strip')) {
       const width = Math.round(s.parentElement.getBoundingClientRect().width);
-      const key = `${state.theme}:${mode}:${width}`;
+      const key = `${state.season}:${state.theme}:${mode}:${width}`;
       if (s.dataset.renderKey === key) continue;
       s.dataset.renderKey = key;
       s.dataset.theme = state.theme;
       if (mode === 'off' || width < 320) { s.innerHTML = ''; continue; }
-      if (state.theme !== 'xmas') {
-        s.innerHTML = `<span class="sd-edge sd-edge--left">${A.badge(state.theme)}</span><span class="sd-edge sd-edge--right">${A.badge(state.theme)}</span>`;
+      if (state.season !== 'winter' && state.theme !== 'xmas') {
+        s.innerHTML = '';
         continue;
       }
       const count = Math.max(8, Math.floor((width - 24) / 32));
@@ -118,11 +134,21 @@
     if (document.querySelector('.sd-settings')) return;
     const el = document.createElement('div');
     el.className = 'sd-settings';
-    el.innerHTML = `<button type="button" class="sd-settings__button" data-fx-open title="Cài đặt hiệu ứng" aria-label="Cài đặt hiệu ứng" aria-expanded="false" aria-controls="sd-settings-panel"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3Z"/><path d="m19.5 16 .7 1.8L22 18.5l-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z"/></svg></button><div class="sd-settings__panel" id="sd-settings-panel" role="dialog" aria-label="Cài đặt hiệu ứng" hidden><div class="sd-settings__head"><strong>Cài đặt hiệu ứng</strong><button type="button" data-fx-close aria-label="Đóng cài đặt hiệu ứng">×</button></div><div class="sd-settings__options" role="radiogroup" aria-label="Chế độ hiệu ứng">${MODES.map(m => `<label><input type="radio" name="seasonal-mode" value="${m}" data-fx-mode><span>${MODE_LABEL[m]}</span></label>`).join('')}</div></div>`;
+    el.innerHTML = `<button type="button" class="sd-settings__button" data-fx-open title="Tùy chỉnh giao diện" aria-label="Tùy chỉnh giao diện" aria-expanded="false" aria-controls="sd-settings-panel"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6"/></svg></button><div class="sd-settings__panel" id="sd-settings-panel" role="dialog" aria-label="Tùy chỉnh giao diện" hidden><div class="sd-settings__head"><strong>Tùy chỉnh giao diện</strong><button type="button" data-fx-close aria-label="Đóng tùy chỉnh giao diện">×</button></div><div data-appearance-options></div><div class="sd-settings__options" role="radiogroup" aria-label="Chế độ hiệu ứng">${MODES.map(m => `<label><input type="radio" name="seasonal-mode" value="${m}" data-fx-mode><span>${MODE_LABEL[m]}</span></label>`).join('')}</div></div>`;
     document.body.append(el);
+    const groups = [
+      ['scheme','Giao diện',[['light','Sáng'],['dark','Tối'],['system','Hệ thống']]],
+      ['season','Mùa trang trí',[['auto','Tự động'],['spring','Xuân'],['summer','Hạ'],['autumn','Thu'],['winter','Đông']]],
+      ['accent','Màu chủ đạo',[['cet','CET Red'],['navy','Academic Navy'],['emerald','Emerald'],['blue','Royal Blue'],['plum','Plum'],['burgundy','Burgundy']]]
+    ];
+    el.querySelector('[data-appearance-options]').innerHTML = groups.map(([name,label,items]) => `<fieldset class="appearance-group"><legend>${label}</legend><div class="appearance-choices appearance-choices--${name}">${items.map(([value,text])=>`<label><input type="radio" name="appearance-${name}" data-appearance="${name}" value="${value}"><span>${name==='accent'?`<i class="appearance-swatch" data-swatch="${value}"></i>`:''}${text}</span></label>`).join('')}</div></fieldset>`).join('');
+    const reset=document.createElement('button'); reset.type='button'; reset.className='appearance-reset'; reset.textContent='Khôi phục mặc định';reset.dataset.appearanceReset='';el.querySelector('.sd-settings__panel').append(reset);
+    el.querySelector('.sd-settings__options').insertAdjacentHTML('beforebegin','<p class="appearance-label">Hiệu ứng</p>');
+    el.querySelector('.sd-settings__options').insertAdjacentHTML('afterend','<p class="appearance-hint">Màu bổ sung là lựa chọn cá nhân. Logo CET giữ nguyên nhận diện.</p>');
   };
   const renderControls = () => {
     for (const input of $$('[data-fx-mode]')) input.checked = input.value === mode;
+    const appearance=window.VinhUniAppearance?.get(); for(const input of $$('input[data-appearance]')) input.checked=appearance?.[input.dataset.appearance]===input.value;
   };
   const renderLabels = () => {
     const calendarIcon = document.querySelector('.header-status .countdown-wrap svg');
@@ -161,9 +187,10 @@
 
   // ---------- Điểm nhấn chuyển động (WAAPI, tự gỡ sau khi chạy) ----------
   const live = new Set();
-  const cancelAll = () => { for (const a of Array.from(live)) a.cancel(); live.clear(); };
+  let introTimer = 0;
+  const cancelAll = () => { clearTimeout(introTimer); for (const a of Array.from(live)) a.cancel(); live.clear(); $$('.sd-fx').forEach(el => el.remove()); };
   const play = (el, frames, opt) => {
-    const a = el.animate(frames, Object.assign({fill: 'both', easing: 'cubic-bezier(.4,0,.2,1)'}, opt));
+    const a = el.animate(frames, Object.assign({fill: 'backwards', easing: 'cubic-bezier(.4,0,.2,1)'}, opt));
     live.add(a);
     const done = () => { live.delete(a); if (el.classList.contains('sd-fx')) el.remove(); };
     a.finished.then(done, done);
@@ -176,51 +203,56 @@
   };
   const sv = (inner, vb, w, h) => `<svg viewBox="${vb}" width="${w}" height="${h}" fill="none" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
   const petal = (fill, stroke, s) => sv(`<path d="M12 2C19 6 19 17 12 22C5 17 5 6 12 2Z" fill="${fill}" fill-opacity=".6" stroke="${stroke}" stroke-width="1.2"/>`, '0 0 24 24', s, s);
-  const leafSvg = (fill, stroke, s) => sv(`<path d="M2 22C2 10 10 3 22 2C21 14 14 22 2 22Z" fill-opacity=".4" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/><path d="M4 20L16 8" stroke="${stroke}" stroke-width="1"/>`, '0 0 24 24', s, s);
-  const flakeSvg = s => A.parts.svg(A.parts.flake(12, 12, 10, 0, P.steel, 1.3), '0 0 24 24', 'sd-icon-svg').replace('<svg ', `<svg width="${s}" height="${s}" `);
+
   const fall = (el, dx, dy, spin, ms, op, delay) => play(el, [
     {transform: 'translate(0,0) rotate(0deg)', opacity: 0},
     {transform: `translate(${dx * .25}px,${dy * .3}px) rotate(${spin * .3}deg)`, opacity: op, offset: .2},
     {transform: `translate(${-dx * .1}px,${dy * .6}px) rotate(${spin * .6}deg)`, opacity: op, offset: .6},
     {transform: `translate(${dx}px,${dy}px) rotate(${spin}deg)`, opacity: 0}], {duration: ms, delay: delay || 0});
 
-  const visibleBox = el => { const r = el.getBoundingClientRect(); return r.width > 40 && r.height > 20 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
-  const zone = name => {
-    const sel = {logo: '.sd-logo-fx', banner: '.hero > .season-art, .login-stage > .season-art', header: '.sd-header-strip'}[name];
-    const list = $$(sel).filter(el => el.isConnected && (name === 'logo' ? true : visibleBox(el)) && el.getClientRects().length);
-    return list.length ? list[Math.floor(Math.random() * list.length)] : null;
-  };
-
-  const swayBadge = z => { const s = z.parentElement.querySelector('.sd-badge svg'); if (s) play(s, [{transform: 'rotate(0)'}, {transform: 'rotate(7deg)'}, {transform: 'rotate(-3deg)'}, {transform: 'rotate(0)'}], {duration: 2800, easing: 'ease-in-out'}); };
-  const EGG = {
-    badgeSway: swayBadge,
-    petalsFall: (z, a, b) => { const w = z.clientWidth; [[0, 5200, 62], [1400, 6000, 96]].forEach(([delay, ms, off]) => fall(mk(z, petal(a || P.blush, b || P.peach, 11), {left: (w - off) + 'px', top: '12%'}), 14, Math.max(36, z.clientHeight * .7), 160, ms, .8, delay)); },
-    phuongPetal: z => { const w = z.clientWidth; fall(mk(z, petal('#C98F78', P.clay, 13), {left: (w - 84) + 'px', top: '14%'}), 18, Math.max(36, z.clientHeight * .7), 190, 5600, .8); },
-    leafFall: z => { const w = z.clientWidth; fall(mk(z, leafSvg('#D3B98B', P.ochre, 15), {left: (w - 96) + 'px', top: '14%'}), -22, Math.max(40, z.clientHeight * .7), 260, 6200, .85); },
-    branchSway: z => { $$('.sd-sway', z).forEach(g => play(g, [{transform: 'rotate(0deg)'}, {transform: 'rotate(-1.4deg)'}, {transform: 'rotate(1deg)'}, {transform: 'rotate(0deg)'}], {duration: 4800, easing: 'ease-in-out'})); },
-    crystalTurn: z => { const c = z.querySelector('.sd-flake'); if (c) play(c, [{transform: 'rotate(0deg)'}, {transform: 'rotate(40deg)'}, {transform: 'rotate(0deg)'}], {duration: 7000, easing: 'ease-in-out'}); },
-    flagWave: z => { $$('.sd-cloth', z).forEach(g => play(g, [{transform: 'skewY(0deg)'}, {transform: 'skewY(2.4deg)'}, {transform: 'skewY(-1.6deg)'}, {transform: 'skewY(0deg)'}], {duration: 4400, easing: 'ease-in-out'})); },
-    hatSettle: z => { const h = z.parentElement.querySelector('.sd-hat-svg'); if (h) play(h, [{transform: 'translateY(-8px) rotate(-6deg)', opacity: 0}, {transform: 'translateY(1px) rotate(1deg)', opacity: 1, offset: .6}, {transform: 'translateY(0) rotate(0)', opacity: 1}], {duration: 1800}); }
-  };
-  // Mỗi mùa/ngày lễ: tối đa 2–3 điểm nhấn. Mục đầu tiên có vùng 'logo' là hiệu ứng chào khi mở trang.
-  const EGGS = {
-    spring: [['logo', 'badgeSway'], ['banner', 'petalsFall']],
-    summer: [['logo', 'badgeSway'], ['banner', 'phuongPetal']],
-    autumn: [['logo', 'badgeSway'], ['banner', 'leafFall'], ['banner', 'branchSway']],
-    winter: [['logo', 'badgeSway'], ['banner', 'crystalTurn']],
-    xmas: [['logo', 'hatSettle'], ['banner', 'crystalTurn']],
-    tet: [['logo', 'badgeSway'], ['banner', 'petalsFall'], ['banner', 'branchSway']],
-    national: [['logo', 'badgeSway'], ['banner', 'flagWave']],
-    teacher: [['logo', 'badgeSway'], ['banner', 'branchSway']]
-  };
-  const runEgg = (pick) => {
-    const list = (EGGS[state.theme] || []).filter(([z]) => zone(z));
-    if (!list.length) return false;
-    const [zn, name] = pick ? list.find(e => e[0] === 'logo') || list[0] : list[Math.floor(Math.random() * list.length)];
-    const z = zone(zn);
-    if (!z) return false;
-    const args = state.theme === 'tet' && name === 'petalsFall' ? ['#EEDFA3', P.mai] : [];
-    EGG[name](z, ...args);
+  // Keep motion local to the two branches, with no page-sized overlay.
+  const scope = document.querySelector('.app-header') ? 'app' : 'public';
+  const runEgg = welcome => {
+    if (!canMove() || document.hidden) return false;
+    const branches = $$('.sd-branch').filter(el => {
+      const r=el.getBoundingClientRect();
+      return r.width && r.top >= 0 && r.bottom <= innerHeight;
+    });
+    if (!branches.length) return false;
+    const branch = branches[Math.floor(Math.random()*branches.length)];
+    for (const item of welcome ? branches : [branch]) {
+      const art = item.querySelector('svg');
+      play(art,[{transform:'rotate(0)'},{transform:'rotate(2.7deg)'},{transform:'rotate(-1deg)'},{transform:'rotate(0)'}],{duration:3450});
+      if (state.season==='spring') {
+        const flower = item.querySelectorAll('.sd-flower')[1];
+        if (flower) play(flower,[{transform:'scale(.55)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:2300});
+      }
+    }
+    if (welcome) {
+      const badge = document.querySelector('.sd-badge svg');
+      if (badge) play(badge,[{transform:'translateY(-4px) rotate(-9deg)'},{transform:'rotate(5deg)'},{transform:'rotate(0)'}],{duration:2400});
+    }
+    if (scope==='app') return true;
+    const size=state.season==='autumn'?21:16;
+    const right=branch.classList.contains('sd-branch--right');
+    const particle = {
+      spring: () => petal(right?'#ffe292':'#ffadbb',right?'#da8c1b':'#dd6284',size),
+      summer: () => petal('#ff6946','#d63822',size),
+      autumn: () => A.parts.svg(A.parts.blade(3,18,-36,.52,A.parts.autumn[0]),'0 0 24 24','sd-falling-leaf'),
+      winter: () => A.parts.svg(A.parts.flake(12,12,10,0,'var(--sd-ice)',1.6),'0 0 24 24','sd-ice')
+    };
+    const host=branch.parentElement;
+    const room=host.clientHeight-branch.offsetHeight*.5-size-4;
+    if (room>12 && branch.clientWidth>55) {
+      const count=state.season==='winter'||state.season==='spring'?2:1;
+      for(let i=0;i<count;i++){
+        const d=mk(host,particle[state.season](),{
+          width:size+'px',height:size+'px',top:branch.offsetHeight*.5+'px',
+          [right?'right':'left']:branch.clientWidth*(.39+i*.23)+'px'
+        });
+        fall(d,(right?-1:1)*Math.min(24,branch.clientWidth*.18),room,state.season==='autumn'?145:82,3300,.96,400+i*650);
+      }
+    }
     return true;
   };
 
@@ -236,25 +268,36 @@
     }
     return false;
   };
-  const schedule = ms => {
-    clearTimeout(timer); timer = 0;
-    if (!canMove() || document.hidden) return;
-    timer = setTimeout(() => { if (busy() || document.hidden) schedule(30000); else { runEgg(false); schedule(rand(60000, 180000)); } }, ms);
+  const schedule = () => {
+    clearTimeout(timer);
+    if (scope !== 'public' || !canMove() || document.hidden) return;
+    timer = setTimeout(() => {
+      if (!busy()) runEgg(false);
+      schedule();
+    },rand(20000,45000));
   };
-  const scope = document.querySelector('.app-header') ? 'app' : 'public';
   const intro = () => {
-    if (!canMove()) return;
-    const key = `vinhuni_deco_intro:${scope}:${state.theme}`;
-    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (_) {}
-    setTimeout(() => { if (!busy()) runEgg(true); }, 700);
+    if (!canMove() || document.hidden) return;
+    const key = 'vinhuni_deco_intro:' + scope + ':' + state.theme;
+    try { if (sessionStorage.getItem(key)) return; } catch (_) {}
+    introTimer = setTimeout(() => {
+      if (busy() || !runEgg(true)) return;
+      try { sessionStorage.setItem(key, '1'); } catch (_) {}
+    }, 350);
   };
-  const restart = () => { cancelAll(); schedule(rand(20000, 45000)); };
+  const refresh = (preview = false) => {
+    const previous = state.season;
+    cancelAll();
+    renderAll();
+    if (preview && previous !== state.season) runEgg(true);
+    schedule();
+  };
 
   // ---------- Đổi chế độ ----------
   const setMode = m => {
     mode = m;
     try { localStorage.setItem('vinhuni_fx_mode', m); localStorage.setItem('vinhuni_effects', m === 'off' ? 'off' : 'on'); } catch (_) {}
-    cancelAll(); renderAll(); schedule(rand(20000, 45000));
+    refresh();
   };
   const closeControls = () => {
     const panel = document.querySelector('.sd-settings__panel'), button = document.querySelector('[data-fx-open]');
@@ -269,23 +312,27 @@
       panel.hidden = !opening;
       button.setAttribute('aria-expanded', String(opening));
       if (opening) panel.querySelector('input:checked')?.focus();
-    } else if (e.target.closest('[data-fx-close]')) { closeControls(); document.querySelector('[data-fx-open]')?.focus(); }
+    } else if (e.target.closest('[data-appearance-reset]')) { window.VinhUniAppearance?.reset(); setMode('auto'); }
+    else if (e.target.closest('[data-fx-close]')) { closeControls(); document.querySelector('[data-fx-open]')?.focus(); }
     else if (!e.target.closest('.sd-settings')) closeControls();
   });
-  document.addEventListener('change', e => { if (e.target.matches('[data-fx-mode]')) setMode(e.target.value); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('.sd-settings__panel')?.hidden) { closeControls(); document.querySelector('[data-fx-open]')?.focus(); } });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); cancelAll(); } else { dayCheck(); schedule(rand(20000, 45000)); } });
-  reducedQuery.addEventListener?.('change', () => { cancelAll(); renderAll(); schedule(rand(20000, 45000)); });
+  document.addEventListener('change', e => { if (e.target.matches('[data-fx-mode]')) setMode(e.target.value); if(e.target.matches('input[data-appearance]'))window.VinhUniAppearance?.set(e.target.dataset.appearance,e.target.value); });
+  document.addEventListener('keydown', e => { if(e.key==='Tab'){ const panel=document.querySelector('.sd-settings__panel');if(panel&&!panel.hidden){const controls=[...panel.querySelectorAll('button,input')].filter(x=>!x.disabled);const first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}} if (e.key === 'Escape' && !document.querySelector('.sd-settings__panel')?.hidden) { closeControls(); document.querySelector('[data-fx-open]')?.focus(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); cancelAll(); } else { dayCheck(); schedule(); } });
+  reducedQuery.addEventListener?.('change', () => { refresh(); });
   let resizeT = 0;
-  window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { const m = canMove() ? 'on' : 'off'; if (m !== root.dataset.motion) { cancelAll(); renderAll(); schedule(rand(20000, 45000)); } else renderStrips(); updatePublicHeader(); }, 200); });
+  window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { const m = canMove() ? 'on' : 'off'; if (m !== root.dataset.motion) { refresh(); } else renderStrips(); updatePublicHeader(); }, 200); });
   window.addEventListener('scroll', updatePublicHeader, {passive: true});
+
+  window.addEventListener('appearancechange', () => { refresh(true); });
+  window.addEventListener('storage', e => { if(e.key==='vinhuni_fx_mode'){ mode=MODES.includes(e.newValue)?e.newValue:'auto';refresh();} });
 
   // ---------- Tự cập nhật khi sang ngày mới (múi giờ Việt Nam) ----------
   let dayTimer = 0, lastDay = null;
   const dayCheck = () => {
     if (dev.date) return;
     const n = realToday().n;
-    if (lastDay !== null && n !== lastDay) { cancelAll(); renderAll(); schedule(rand(20000, 45000)); }
+    if (lastDay !== null && n !== lastDay) { refresh(); }
     lastDay = n;
     clearTimeout(dayTimer);
     const msLeft = 86400000 - ((Date.now() + 7 * 3600000) % 86400000);
@@ -342,8 +389,7 @@
       const headerObserver = new ResizeObserver(() => { renderStrips(); updatePublicHeader(); });
       $$('.app-header, .site-header, .utility-bar').forEach(host => headerObserver.observe(host));
     }
-    if (location.pathname.indexOf('/login') === 0) { try { for (let i = sessionStorage.length - 1; i >= 0; i--) { const k = sessionStorage.key(i); if (k && k.indexOf('vinhuni_deco_intro:app:') === 0) sessionStorage.removeItem(k); } } catch (_) {} }
-    intro(); schedule(rand(60000, 120000));
+    intro(); schedule();
   };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : init();
 })();

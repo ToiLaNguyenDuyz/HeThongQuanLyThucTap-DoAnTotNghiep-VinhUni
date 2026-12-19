@@ -1,30 +1,61 @@
-/*
- * Seasonal — trang trí theo mùa / ngày lễ. Quy tắc cứng:
- *  - không có lớp fixed phủ viewport; mọi họa tiết nằm trong container riêng, overflow hidden, pointer-events none;
- *  - màu mùa chỉ là màu phụ pastel (khoảng 8% diện tích nhìn thấy), không đổi màu thương hiệu/sidebar/bảng/nút;
- *  - nhận diện mùa không phụ thuộc animation: họa tiết SVG tĩnh + tên mùa luôn hiện (trừ chế độ Tắt).
- */
+/* Non-interactive art inside the header margins. */
+.site-header,.app-header { --sd-bark:#805136; --sd-ice:#4180a4; }
+[data-appearance="dark"] :is(.site-header,.app-header) { --sd-bark:#bf926a; --sd-ice:#abdbf5; }
+.sd-garden {
+  position:absolute; inset:0 0 auto; height:120px; pointer-events:none;
+  --sprig-width:clamp(120px, calc(50% - 596px), 210px);
+}
+.sd-branch { position:absolute; top:0; left:0; width:var(--sprig-width); display:block; }
+.sd-branch--right { left:auto; right:0; transform:scaleX(-1); }
+.sd-branch-svg { display:block; width:100%; height:auto; transform-origin:0 6%; }
+.sd-garden .sd-fx svg { width:100%; height:100%; }
+@media (max-width:1450px) {
+  [data-effects]:not([data-effects="off"]) .site-header .brand-row { padding-inline:max(0px,calc(130px - (100vw - 1180px)/2)); }
+}
+@media (max-width:1230px) {
+  [data-effects]:not([data-effects="off"]) .site-header .brand-row { padding-inline:clamp(48px,7.5vw,96px); }
+  .sd-garden { --sprig-width:8.5vw; }
+}
+@media (max-width:900px) {
+  .sd-garden { height:88px; --sprig-width:clamp(56px,12vw,100px); }
+  [data-effects]:not([data-effects="off"]) .site-header .brand-row { padding-inline:0 55px; }
+  .site-header .sd-branch--left { display:none; }
+}
+@media (max-width:700px) {
+  .site-header .brand-text strong,.login-page .site-header .brand-text strong { font-size:clamp(11px,3vw,15px); }
+  .site-header .brand-text>.brand-text__tracks { font-size:8px; }
+}
+@media (max-width:370px) {
+  [data-effects]:not([data-effects="off"]) .site-header .brand-row { padding-right:30px; }
+  .site-header .sd-garden { --sprig-width:42px; }
+}
+/* Dedicated bottom margin below controls, even when the sidebar changes width. */
+.app-header .sd-garden { top:100%; height:24px; --sprig-width:46px; background:var(--color-background); z-index:0; }
+.app-header > .sd-header-strip { top:100%; bottom:auto; z-index:1; transform:scaleY(.83); transform-origin:top; }
+.app-header:has(.sd-garden) + main { margin-top:24px; padding-top:10px; }
+.app-header .sd-bulb:first-of-type,.app-header .sd-bulb:last-of-type { display:none; }
+
 
 /* ---------- Vùng A: trang trí logo (logo gốc không bị chỉnh sửa) ---------- */
 .logo-wrap { --logo: 56px; position: relative; display: inline-flex; flex: none; line-height: 0; }
 .site-header .logo-wrap { --logo: 82px; }
 .app-header .logo-wrap { --logo: 56px; }
-.sd-badge, .sd-logo-fx { position: absolute; pointer-events: none; }
-.sd-logo-fx { inset: 0; z-index: 3; }
+.sd-badge { position: absolute; pointer-events: none; }
+
 .sd-fx { position: absolute; display: block; line-height: 0; pointer-events: none; will-change: transform, opacity; }
 .sd-fx svg { display: block; }
 .sd-badge {
   z-index: 2;
-  right: calc(var(--logo) * -0.2);
-  top: calc(var(--logo) * -0.14);
-  width: calc(var(--logo) * 0.42);
-  height: calc(var(--logo) * 0.42);
+  right: calc(var(--logo) * -0.17);
+  top: calc(var(--logo) * -0.18);
+  width: calc(var(--logo) * 0.48);
+  height: calc(var(--logo) * 0.48);
 }
 .sd-badge svg { display: block; width: 100%; height: 100%; overflow: visible; transition: transform .6s cubic-bezier(.4, 0, .2, 1); }
-.logo-wrap:hover .sd-badge svg { transform: rotate(9deg); }
+[data-motion="on"] .logo-wrap:hover .sd-badge:not([data-theme=xmas]) svg { transform: rotate(7deg); }
 .sd-flower, .sd-flake, .sd-leaf, .sd-star { transform-box: fill-box; transform-origin: center; }
 .sd-badge .sd-flower { transition: transform .6s cubic-bezier(.4, 0, .2, 1); }
-.logo-wrap:hover .sd-badge .sd-flower { transform: rotate(14deg); }
+[data-motion="on"] .logo-wrap:hover .sd-badge .sd-flower { transform: rotate(14deg); }
 
 /* mũ Noel: lớp độc lập, đặt trên mép vòng ngoài logo (vùng không có chữ) */
 .sd-badge[data-theme="xmas"] {
@@ -97,13 +128,13 @@ body:has(.utility-bar) .section, body:has(.utility-bar) .hero { scroll-margin-to
 .sd-bulb--1 { --bulb: #237544; --glow: rgba(51,130,73,.48); }
 .sd-bulb--2 { --bulb: #245d9b; --glow: rgba(52,111,169,.5); }
 .sd-bulb--3 { --bulb: #b78418; --glow: rgba(197,150,39,.54); }
-[data-effects="auto"] .sd-bulb i { animation: sd-light-breathe 6.4s ease-in-out var(--phase) infinite alternate; }
-[data-motion="off"] .sd-bulb i { animation: none; }
-@keyframes sd-light-breathe { from { opacity: .94; } to { opacity: 1; } }
-.sd-edge { position: absolute; top: -2px; width: 22px; height: 22px; opacity: .75; }
-.sd-edge--left { left: 14px; transform: rotate(-22deg); }
-.sd-edge--right { right: 14px; transform: rotate(20deg); }
-.sd-edge svg { display: block; width: 100%; height: 100%; }
+[data-effects="auto"] :is(.site-header,.utility-bar) .sd-bulb i { animation: sd-light-breathe 6.4s ease-in-out var(--phase) infinite alternate; }
+[data-motion="off"] :is(.site-header,.utility-bar) .sd-bulb i { animation: none; }
+@keyframes sd-light-breathe { from { opacity: .78; } to { opacity: 1; } }
+[data-appearance="dark"] .sd-wire { stroke:#958478; }
+[data-appearance="dark"] .sd-bulb i { background:color-mix(in srgb,var(--bulb) 75%,white); }
+.sd-bulb i::after { content:""; position:absolute; top:1px; left:1px; width:2px; height:3px; border-radius:50%; background:#ffffff95; }
+.site-header:has(.nav-toggle[aria-expanded="true"]) .sd-header-strip { display:none; }
 
 /* One quiet settings control shared by public pages and dashboards. */
 .sd-settings { position: fixed; right: 16px; bottom: 16px; z-index: 90; font-family: Inter, "Segoe UI", sans-serif; }
@@ -119,57 +150,19 @@ body:has(.utility-bar) .section, body:has(.utility-bar) .hero { scroll-margin-to
 .sd-settings__options label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; }
 .sd-settings__options input { margin: 0; accent-color: #7b1b2c; }
 
-/* ---------- Vùng C/D/E: họa tiết banner (neo phải, nội dung bên trái luôn sạch) ---------- */
-[data-season-banner] { position: relative; isolation: isolate; }
-[data-season-banner] > .season-art + * { margin-top: 0 !important; }
-.season-art {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 38%, #000 74%);
-  mask-image: linear-gradient(90deg, transparent 38%, #000 74%);
-}
-.season-art svg { position: absolute; right: 0; top: 0; height: 100%; width: auto; max-width: 60%; display: block; overflow: visible; }
-.season-art:empty { display: none; }
-[data-season-banner]:not(.login-stage) > .season-art { display: none; }
-.sd-sway { transform-box: view-box; transform-origin: 360px 0; }
-.sd-lantern, .sd-cloth { transform-box: view-box; }
-.sd-cloth { transform-origin: 300px 12px; }
-.sd-lantern { transform-origin: 0 0; }
-[data-season-banner]:hover .sd-art-svg .sd-flower { transform: rotate(10deg); transition: transform .8s ease; }
-.sd-art-svg .sd-flower { transition: transform .8s ease; }
-[data-season-banner]:hover .sd-art-svg .sd-leaf { transform: rotate(14deg); transition: transform .8s ease; }
-[data-season-banner]:hover .sd-art-svg .sd-flake { transform: rotate(12deg); transition: transform 1s ease; }
-.sd-art-svg .sd-leaf, .sd-art-svg .sd-flake { transition: transform .9s ease; }
-
-/* trang chủ: hero có ảnh nền → họa tiết gọn ở góc phải trên, trên lớp phủ tối vừa phải */
-.hero > .season-art { z-index: 0; -webkit-mask-image: none; mask-image: none; }
-.hero > .season-art svg { height: auto; width: min(19%, 260px); top: 22px; right: 32px; }
-/* trang đăng nhập: góc phải trên, tránh khung form ở giữa */
-.season-art--login { z-index: 1; border-radius: 0; -webkit-mask-image: none; mask-image: none; }
-.season-art--login svg { height: auto; width: min(24vw, 340px); top: 18px; right: 22px; }
-.season-art--login .sd-login-accent-svg { width: min(17vw, 230px); top: 42px; right: 40px; opacity: .7; filter: none; }
-/* trên nền ảnh/đỏ thẫm: chỉ còn nét mảnh màu kem, không tô màu */
-.hero > .season-art svg *, .season-art--login svg * { fill: none !important; stroke: #F1E6D8 !important; }
-.season-art--login .sd-login-accent-svg * { stroke: #c7a879 !important; }
-.hero > .season-art svg, .season-art--login svg { opacity: .6; filter: drop-shadow(0 0 1px rgba(40, 12, 20, .45)); }
-.login-stage[data-season-banner] { isolation: auto; }
+[data-season-banner] {position:relative}
+[data-season-banner] > .season-art {display:none}
+[data-season-banner] > .season-art + * {margin-top:0}
+[data-motion="off"] .login-page .drum-spin {animation:none}
 
 /* ---------- Chế độ & đáp ứng ---------- */
 [data-effects="off"] .sd-badge, [data-effects="off"] .season-art, [data-effects="off"] .sd-fx { display: none; }
 [data-effects="static"] .sd-fx { display: none; }
 [data-effects="static"] .drum-spin { animation: none !important; }
-@media (max-width: 1023px) {
-  .season-art svg { max-width: 46%; opacity: .8; }
-  .hero > .season-art svg { width: min(24%, 220px); }
-}
-@media (max-width: 639px) {
-  .season-art, .sd-fx { display: none; }
-  .sd-badge { --logo: 48px; }
-  .sd-bulb i { animation: none !important; }
+@media(max-width:700px) {
+  .site-header .logo-wrap { --logo:56px; }
+  .app-header .logo-wrap { --logo:38px; }
+  .site-header .brand {gap:14px}
 }
 @media (max-width: 900px) {
   .season-mobileline { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 24px; padding: 3px 12px; border-top: 1px solid #ece6e2; background: #fff; color: #5c5153; }
@@ -179,8 +172,8 @@ body:has(.utility-bar) .section, body:has(.utility-bar) .hero { scroll-margin-to
 }
 @media (prefers-reduced-motion: reduce) {
   .sd-fx { display: none; }
-  .sd-badge svg, .sd-badge .sd-flower, .sd-art-svg * { transition: none !important; }
-  .sd-bulb i { animation: none !important; }
+  .sd-badge svg, .sd-badge .sd-flower, .sd-branch-svg { transition: none; }
+  .sd-bulb i { animation: none; }
 }
 
 /* ---------- Bảng xem trước (chỉ dựng khi ?preview trên localhost) ---------- */

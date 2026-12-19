@@ -1,10 +1,4 @@
-/*
- * Seasonal art — một ngôn ngữ hình ảnh: nét mảnh (monoline), nền tô rất nhạt, màu trầm.
- * Mỗi mùa chỉ có MỘT họa tiết chủ đạo (nhánh/lá/tinh thể). Không sticker, không emoji.
- * art(theme)   → họa tiết banner (viewBox 360×150, neo bên phải)
- * badge(theme) → dấu nhỏ cạnh logo (viewBox 40×40); xmas là mũ Noel riêng
- * icon(season) → biểu tượng nhãn mùa (viewBox 24×24)
- */
+/* Seasonal botanical illustrations shared by public and workspace headers. */
 (function (root) {
   'use strict';
   const P = {
@@ -31,7 +25,7 @@
     }
     return `<g transform="translate(${x} ${y}) rotate(${rot})"><g class="sd-flower"><g fill="${fill}" fill-opacity=".62" stroke="${stroke}" stroke-width="1">${petals}</g><g stroke="${o.center || stroke}" stroke-width=".7" fill="none">${stamens}</g></g></g>`;
   };
-  const bud = (x, y, r, stroke, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" fill-opacity=".55" stroke="${stroke}" stroke-width=".9"/>`;
+
   // Lá có gân giữa + gân phụ; tô nhạt, viền mảnh.
   const leaf = (x, y, len, rot, stroke, fill) => {
     const w = len * .34;
@@ -47,47 +41,95 @@
     for (let i = 0; i < 6; i++) a += `<path transform="rotate(${i * 60})" d="${arm}"/>`;
     return `<g transform="translate(${x} ${y}) rotate(${rot})"><g class="sd-flake" fill="none" stroke="${c}" stroke-width="${sw || 1.1}">${a}<circle r="${n(r * .1)}"/></g></g>`;
   };
-  const rachisLeaf = (path, pts, c) => line(path, c, 1.1) + pts.map(([x, y, a]) =>
-    [-1, 1].map(s => `<ellipse cx="0" cy="${s * 6.4}" rx="1.9" ry="6" transform="translate(${x} ${y}) rotate(${a}) rotate(${s * -18})" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width=".7"/>`).join('')).join('');
-
-  const branchSpring = (fill, stroke, center, stampLong) => {
-    const o = {fill, stroke, center, long: stampLong};
-    return '<g class="sd-sway">' + line('M366 6C334 12 306 30 278 38S226 52 200 74', P.twig, 2.1) + line('M306 27C304 44 294 56 282 64', P.twig, 1.3) + line('M250 47C246 60 238 70 228 80', P.twig, 1.2) + line('M334 17C340 28 342 38 338 48', P.twig, 1.1) +
-      blossom(280, 40, 17, 12, o) + blossom(228, 82, 11, -16, o) + blossom(336, 52, 9.5, 20, o) +
-      bud(200, 74, 3.1, stroke, fill) + bud(252, 46, 2.6, stroke, fill) + bud(300, 20, 2.4, stroke, fill) + '</g>';
+  // All sprigs grow from the left edge. Mirror only the outer frame on the right.
+  const group = (x,y,angle,scale,inner) =>
+    `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">${inner}</g>`;
+  const repeat = (count,fn) => Array.from({length:count},(_,i)=>fn(i)).join('');
+  const paint = (d,fill) => `<path d="${d}" fill="${fill}"/>`;
+  const bark = 'var(--sd-bark)';
+  const foliage = ['#67894e','#96b66a','#e1df9c'];
+  const autumn = [
+    ['#cc792d','#efad36','#ffdf88'], ['#b14b27','#df7432','#ffc064'],
+    ['#934132','#b55833','#eea060'], ['#bc8d2c','#e3bd42','#fff0aa']
+  ];
+  // A curved midrib divides the sunlit blade from the darker half.
+  const blade = (x,y,a,s,p=foliage) => group(x,y,a,s,
+    paint('M0 0Q9-15 25-8Q34-4 42-5C32-1 21 16 0 0Z',p[0]) +
+    paint('M0 0Q9-15 25-8Q34-4 42-5Q27-7 0 0',p[1]) +
+    line('M-4 1Q19-5 37-5M7-2Q10-6 15-8M14-3Q18-7 23-8M10-2Q15 2 19 3M20-4Q24-1 27 0',p[2],.85));
+  const bloom = (x,y,r,angle,kind) => {
+    const flame = kind==='flame', gold = kind==='mai';
+    const tones = flame ? ['#c73527','#f34f35','#ff7851'] :
+      gold ? ['#db8319','#ffbd28','#ffdf6b'] : ['#c94868','#f08099','#ffb6bf'];
+    const petals = repeat(5,i=>{
+      const standard=flame&&i===4;
+      const path=flame?'M0 1C-1-6-10-9-9-16Q-8-20-5-19Q-3-24 1-21Q7-23 7-18C13-15 3-7 0 1Z':
+        'M0 1C-6-2-13-12-6-18Q-3-21 0-17Q4-21 7-17C13-10 5-2 0 1Z';
+      return group(0,0,[73,146,212,284,0][i],[.9,1,.88,1,1.04][i],
+        paint(path,standard?'#ffdc8a':tones[1+i%2]) +
+        paint('M0 0Q-5-3-6-12L-2-8L0-14L1-7L5-11Q5-6 0 0',tones[0])+
+        line(standard?'M0-9L-2-17M1-11L3-17M-4-12L-6-15':'M0-5Q-3-9-3-14',standard?'#d34028':'#fff3bf',.85));
+    });
+    const stamens=repeat(flame?6:9,i=>group(0,0,flame?i*13-25:i*40,1,
+      line(flame?'M0 0Q6-8 2-16':'M0 0L1-7','#ffeaaa',.75)+
+      `<circle cx="${flame?2:1}" cy="${flame?-16:-7}" r="1.25" fill="${gold?'#8a4922':'#ffc046'}"/>`));
+    return group(x,y,angle,r/20,`<g class="sd-flower">${petals}<circle r="4" fill="${tones[0]}"/>${stamens}</g>`);
+  };
+  const shoot = (x,y,a,gold) => group(x,y,a,1,
+    paint('M0 0C-11-12 6-16 4-8Q5-3 0 0',gold?'#eca624':'#dd5576')+
+    paint('M0 1L-5-6L0-4L4-6Z','#688358'));
+  const spring = right => {
+    const kind=right?'mai':'peach';
+    return paint('M-2 2C27 8 40 28 73 29L103 35C66 33 47 35 24 20L-2 12Z',bark)+
+      line('M41 26Q58 33 64 54T91 72M72 31Q98 34 113 50L145 56L162 67M112 49Q122 32 136 30L152 22M87 34Q95 30 100 17M28 20L27 49',bark,2.2)+
+      blade(36,23,-21,.85)+blade(26,38,120,.66)+blade(68,60,29,.65)+blade(95,37,-13,.6)+blade(135,30,3,.7)+blade(146,56,-9,.75)+
+      shoot(27,48,22,right)+shoot(100,18,12,right)+shoot(150,24,49,right)+shoot(160,66,117,right)+
+      bloom(20,16,14,18,kind)+bloom(58,37,21,-12,kind)+bloom(73,25,11,21,kind)+
+      bloom(89,71,13,-16,kind)+bloom(115,49,17,16,kind)+bloom(136,30,10,8,kind);
+  };
+  // Double rows of leaflets along a flamboyant's feather-like fronds.
+  const frond = (x,y,a,s) => group(x,y,a,s,line('M0 0Q37-6 76 0','#587c50',1.6)+
+    repeat(11,i=>group(i*6+4,n(-3*Math.sin(i*.28)),i*1.4-10,1-i*.046,
+      paint('M0 0Q-3-13 5-17Q10-13 0 0','#658e57')+
+      paint('M1 0Q2 15 10 15Q12 9 1 0','#8eae64')))+
+    paint('M65 0Q74-5 80 1Q72 6 65 0','#769851'));
+  const summer = right =>
+    line('M-2 4Q36 15 67 33L130 54M32 18L31 45M65 32L91 15',bark,3)+
+    frond(10,11,68,.86)+frond(42,23,47,1.02)+frond(62,30,-12,1.12)+
+    frond(104,48,14,1)+frond(94,45,51,.63)+frond(123,52,-19,.72)+
+    bloom(29,21,18,-29,'flame')+bloom(30,44,12,18,'flame')+
+    bloom(77,34,right?19:23,29,'flame')+bloom(96,23,15,10,'flame')+bloom(127,52,16,-24,'flame');
+  const fallBranch = right =>
+    line('M-2 7Q30 15 51 35T117 49Q142 46 156 56M35 22Q36 42 48 53M74 46L90 25M100 49L122 64M127 49L143 35',bark,2.7)+
+    [[13,12,85,1,2],[28,20,-6,1,0],[44,49,44,1,1],[50,35,7,.78,3],[74,47,71,1,0],
+     [90,26,-15,.97,1],[103,49,-19,.84,2],[120,63,34,.88,0],[143,36,-10,.91,3],[145,52,21,.84,1]]
+      .map(([x,y,a,s,i])=>blade(x,y,a,s,autumn[(i+Number(right))%4])).join('');
+  const pine = (x,y,a,s) => group(x,y,a,s,
+    line('M0 0Q27-5 65 1',bark,2.3)+
+    repeat(14,i=>group(3+i*4,-1,0,1-i*.042,
+      line('M0 0Q9-10 18-14M1 0L16-7M0 0L18 11M0 0L13 14',i%2?'#589284':'#357665',2.3)+
+      line('M2 0L17 6M3-1L21-4','#8cb9a6',1.5))));
+  const berry = (x,y) => group(x,y,0,1,'<circle r="5" fill="#bf3648"/><circle cx="-1.6" cy="-1.8" r="1.6" fill="#ffad93"/>');
+  const winter = right => pine(0,10,58,1)+pine(0,13,17,1.25)+pine(44,25,39,1.1)+pine(66,28,-5,1.2)+
+    berry(39,26)+berry(49,23)+berry(46,34)+berry(92,32)+berry(103,34)+berry(97,42)+
+    crystal(127,59,right?17:20,12,'var(--sd-ice)',2.2)+crystal(161,30,11,24,'var(--sd-ice)',1.9);
+  const corners = {spring,summer,autumn:fallBranch,winter};
+  const sprig = kind=>line('M4 36Q21 23 30 9M15 27L12 13',bark,2.1)+blade(15,26,9,.48)+
+    blade(12,15,-108,.3)+bloom(14,17,7,20,kind)+bloom(28,10,10,3,kind);
+  const sprigs = {
+    spring:()=>sprig('peach'),tet:()=>sprig('mai'),
+    summer:()=>frond(4,35,-52,.46)+bloom(27,14,13,-16,'flame'),
+    autumn:()=>blade(4,36,-46,.96,autumn[0])+blade(7,33,-5,.61,autumn[1]),
+    winter:()=>crystal(20,20,16,12,'var(--sd-ice)',1.8)
   };
 
-  const ART = {
-    spring: () => branchSpring(P.blush, P.peach, P.mai),
-    tet: () => branchSpring('#EEDFA3', P.mai, '#B8902F'),
-    summer: () => {
-      const pts = []; for (let i = 0; i < 11; i++) { const t = i / 10; pts.push([n(358 - 112 * t), n(22 + 52 * t), n(35 + 20 * t)]); }
-      const o = {fill: P.clay, stroke: P.clay, center: '#A35F49', wide: true, long: true};
-      return '<g class="sd-sway">' + rachisLeaf('M366 18C322 26 286 46 246 78', pts, P.sage) + blossom(238, 44, 17, 8, o) + blossom(266, 24, 11.5, -24, o) + bud(222, 62, 2.8, P.clay, P.clay) + '</g>';
-    },
-    autumn: () => '<g class="sd-sway">' + line('M366 40C326 44 296 62 258 68S208 86 178 82', P.bark, 2) + line('M300 56C296 70 286 80 274 86', P.bark, 1.2) +
-      leaf(318, 46, 30, -28, P.ochre, '#C9A66F') + leaf(282, 60, 28, 42, P.ochre, '#B79568') + leaf(244, 71, 26, -30, P.bark, '#C9A66F') + leaf(206, 80, 24, 48, P.ochre, '#B79568') + leaf(274, 86, 22, 96, P.bark, '#C9A66F') + '</g>' +
-      leaf(214, 22, 22, 28, P.ochre, '#B79568'),
-    winter: () => crystal(288, 66, 36, 6, P.steel, 1.2) + crystal(226, 30, 16, 20, P.steel, 1.05),
-    xmas: () => ART.winter(),
-    national: () => `<g class="sd-flag"><path d="M296 10V126" stroke="${P.twig}" stroke-width="2" fill="none"/><circle cx="296" cy="8" r="2.6" fill="none" stroke="${P.star}" stroke-width="1.2"/><g class="sd-cloth"><path d="M298 16C318 10 334 22 354 16V68C334 74 318 62 298 68Z" fill="${P.flag}" fill-opacity=".88" stroke="#98393A" stroke-width=".9"/>` +
-      (() => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 5.5 : 13.5; d += (i ? 'L' : 'M') + n(326 + Math.cos(a) * rr) + ' ' + n(42 + Math.sin(a) * rr); } return `<path d="${d}Z" fill="${P.star}"/>`; })() + '</g></g>',
-    teacher: () => '<g class="sd-sway">' + line('M366 20C330 28 304 50 292 94', P.sage, 1.4) + line('M336 38C318 40 302 54 296 72', P.sage, 1.1) +
-      leaf(300, 78, 22, 150, P.sage, '#A9BBA5') + blossom(290, 94, 14, 10, {fill: P.blush, stroke: P.peach, center: P.mai}) + blossom(336, 38, 10.5, -14, {fill: '#F3EAD0', stroke: P.mai, center: '#B8902F'}) + '</g>'
-  };
-
-  // ---------- Dấu nhỏ cạnh logo ----------
   const BADGE = {
-    spring: () => line('M6 35C14 29 21 21 29 11', P.twig, 1.5) + blossom(29, 11, 8.5, 8, {fill: P.blush, stroke: P.peach, center: P.mai}) + bud(15, 27, 2, P.peach, P.blush),
-    tet: () => line('M6 35C14 29 21 21 29 11', P.twig, 1.5) + blossom(29, 11, 8.5, 8, {fill: '#EEDFA3', stroke: P.mai, center: '#B8902F'}) + bud(15, 27, 2, P.mai, '#EEDFA3'),
-    summer: () => { const pts = [[9,33,-45],[14,29,-45],[20,23,-45],[26,17,-45]]; return rachisLeaf('M7 35C16 30 26 21 34 8', pts, P.sage).replace(/rx="1.9" ry="6"/g, 'rx="1.2" ry="3.5"') + blossom(32, 9, 5.5, 12, {fill: P.clay, stroke: P.clay, center: P.mai}); },
-    autumn: () => leaf(7, 34, 28, -52, P.ochre, '#B79568'),
-    winter: () => crystal(20, 20, 16, 0, P.steel, 1.2),
+    ...sprigs,
     national: () => `<path d="M10 4V38" stroke="${P.twig}" stroke-width="1.6" fill="none"/><path d="M11 6C17 3 23 9 33 6V24C23 27 17 21 11 24Z" fill="${P.flag}" fill-opacity=".9" stroke="#98393A" stroke-width=".8"/><path d="M22 10.8l1.3 3 3.2.3-2.4 2 .8 3.2-2.9-1.7-2.9 1.7.8-3.2-2.4-2 3.2-.3z" fill="${P.star}"/>`,
     teacher: () => line('M20 37C20 31 21 26 23 21', P.sage, 1.3) + leaf(20, 32, 11, -140, P.sage, '#A9BBA5') + blossom(23, 15, 9, 0, {fill: P.blush, stroke: P.peach, center: P.mai}),
-    xmas: () => ''
+
   };
-  const HAT = `<svg class="sd-hat-svg" viewBox="0 0 52 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g stroke-linejoin="round"><path d="M5 33C8 25 15 16 24 11C31 7 37 8 42 13C38 13 35 16 34 21C33 26 35 30 39 33C29 31 18 31 5 33Z" fill="#A83F47" stroke="#7C3037" stroke-width="1.1"/><path d="M12 29C17 21 25 15 31 13" fill="none" stroke="#C7787B" stroke-width="1.3" stroke-linecap="round"/><path d="M5 33C15 29 29 30 39 34C40 35 40 38 38 40C27 37 16 37 6 40C3 39 2 35 5 33Z" fill="#F6F2EC" stroke="#D1C6BC" stroke-width="1"/><path d="M38 13C42 11 46 14 47 18C48 22 46 24 43 24C39 24 36 20 38 17" fill="#F6F2EC" stroke="#D1C6BC" stroke-width="1"/><path d="M7 36C15 33 26 33 36 36" fill="none" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="1.2" stroke-linecap="round"/></g></svg>`;
+  const HAT = `<svg class="sd-hat-svg" viewBox="0 0 52 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g stroke-linejoin="round"><path d="M5 33C8 25 15 16 24 11C31 7 37 8 42 13C38 13 35 16 34 21C33 26 35 30 39 33C29 31 18 31 5 33Z" fill="#c73547" stroke="#7C3037" stroke-width="1.1"/><path d="M12 29C17 21 25 15 31 13" fill="none" stroke="#f3786e" stroke-width="1.3" stroke-linecap="round"/><path d="M5 33C15 29 29 30 39 34C40 35 40 38 38 40C27 37 16 37 6 40C3 39 2 35 5 33Z" fill="#F6F2EC" stroke="#D1C6BC" stroke-width="1"/><path d="M38 13C42 11 46 14 47 18C48 22 46 24 43 24C39 24 36 20 38 17" fill="#F6F2EC" stroke="#D1C6BC" stroke-width="1"/><path d="M7 36C15 33 26 33 36 36" fill="none" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="1.2" stroke-linecap="round"/></g></svg>`;
 
   // ---------- Biểu tượng nhãn mùa (24×24, monoline) ----------
   const ICON = {
@@ -97,19 +139,9 @@
     winter: () => crystal(12, 12, 9.6, 0, P.steel, 1.4)
   };
   root.VinhUniArt = {
-    palette: P,
-    art: theme => wrap((ART[theme] || ART.winter)(), '172 0 194 112', 'sd-art-svg'),
-    // A small engraved branch beside the login form; the drum remains the main motif.
-    loginAccent: () => wrap(
-      line('M240 6C205 24 189 52 152 62S99 84 74 101', P.mai, 1.4) +
-      line('M208 29C196 15 184 14 175 16C181 29 191 35 203 34', P.mai, 1) +
-      line('M187 44C185 60 177 68 167 72C167 57 173 48 185 41', P.mai, 1) +
-      line('M159 60C148 48 136 47 126 51C132 63 142 69 154 65', P.mai, 1) +
-      line('M131 70C128 84 118 94 106 97C108 83 115 76 128 68', P.mai, 1) +
-      '<circle cx="75" cy="101" r="2"/><circle cx="226" cy="16" r="1.5"/>',
-      '0 0 240 120', 'sd-login-accent-svg'),
+    branch: (season,right) => wrap(corners[season](right),'0 0 186 96','sd-branch-svg'),
     badge: theme => theme === 'xmas' ? HAT : wrap((BADGE[theme] || BADGE.winter)(), '0 0 40 40', 'sd-badge-svg'),
     icon: season => wrap((ICON[season] || ICON.winter)(), '0 0 24 24', 'sd-icon-svg'),
-    parts: {blossom, crystal, leaf, svg: wrap, flake: crystal}
+    parts: {blade, autumn, svg: wrap, flake: crystal}
   };
 })(window);

@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="vi" class="h-full bg-slate-100">
 <head>
+    <script src="{% static 'js/appearance.js' %}?v=1"></script>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>{% block title %}Quản lý thực tập chuyên ngành và tốt nghiệp{% endblock %} - ĐH Vinh</title>
@@ -120,10 +121,11 @@
             padding-right: 0 !important;
         }
     </style>
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261215_sidebar2">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=seasons3">
     {% block extra_css %}{% endblock %}
-    <link rel="stylesheet" href="{% static 'css/seasonal.css' %}?v=20261215_led2">
+    <link rel="stylesheet" href="{% static 'css/seasonal.css' %}?v=seasons3">
     {% block extra_head %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'css/appearance.css' %}?v=seasons3">
 </head>
 <body class="h-screen w-screen overflow-hidden flex bg-slate-100 font-sans antialiased text-slate-800">
     <a class="skip-link" href="#mainContent">Bỏ qua điều hướng</a>
@@ -631,7 +633,7 @@
                 {% if current_dot %}
                 <!-- ACADEMIC BATCH SELECTOR DROPDOWN -->
                 <div class="relative" id="batchDropdownContainer">
-                    <button type="button" onclick="toggleBatchDropdown(event)" aria-controls="batchDropdownMenu" aria-expanded="false"
+                    <button type="button" onclick="toggleBatchDropdown(event)" aria-controls="batchDropdownMenu" aria-expanded="false" aria-label="Chuyển đợt thực tập, hiện tại là {{ current_dot.ten_dot }}"
                             class="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 transition text-slate-800 cursor-pointer shadow-2xs"
                             title="Nhấn để chuyển đổi đợt học thuật">
                         <span class="material-symbols-outlined text-base text-blue-700">calendar_month</span>
@@ -998,7 +1000,7 @@
     {% block extra_js %}{% endblock %}
     <script src="{% static 'js/main.js' %}" defer></script>
     <script src="{% static 'js/seasonal-core.js' %}?v=20261215_calendar1" defer></script>
-    <script src="{% static 'js/seasonal-art.js' %}?v=20261215_s7" defer></script>
-    <script src="{% static 'js/seasonal.js' %}?v=20261215_led2" defer></script>
+    <script src="{% static 'js/seasonal-art.js' %}?v=seasons3" defer></script>
+    <script src="{% static 'js/seasonal.js' %}?v=seasons3" defer></script>
 </body>
 </html>
