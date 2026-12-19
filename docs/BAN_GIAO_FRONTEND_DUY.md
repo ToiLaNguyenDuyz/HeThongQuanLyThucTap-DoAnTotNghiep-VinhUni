@@ -107,3 +107,65 @@ Không có thay đổi model, migration, database nghiệp vụ hay xử lý xá
 ### Visual audit (14/12/2026)
 - Họa tiết viết lại theo monoline: mỗi mùa một họa tiết chủ đạo (nhánh đào, lá kép phượng, nhánh lá thu, tinh thể tuyết); bỏ chấm tuyết, sao, đèn lồng, xe tuần lộc, bướm, mây, dải header. Trên nền ảnh/đỏ thẫm họa tiết chỉ còn nét kem mảnh.
 - Điểm nhấn chuyển động rút còn 2–3 mỗi chủ đề (đung đưa dấu logo, cánh hoa/lá rơi chậm, tinh thể xoay nhẹ, cờ/mũ Noel).
+
+
+## Mở rộng cổng học thuật công khai — 15/12/2026
+
+### Phạm vi và môi trường
+
+- Làm trên `duy`; đầu phiên sạch, theo dõi `duy-fork/duy`. Đã mở dự án trong VS Code và dùng localhost đang chạy. `.venv` có Django 6.1.4. Không cài thêm thư viện.
+- Lượt này chỉ sửa template và static của cổng công khai; không đổi backend/views/routing, model, migration, database hay trang nghiệp vụ. Không commit/push/merge.
+
+### Chuyên mục và tiện ích mới
+
+- Điểm tin có liên kết hoạt động; giới thiệu trường, cơ cấu sáu khoa và mục đích cổng. Sáu hướng chuyên môn có phần mở rộng kiến thức/hướng thực hành; ghi rõ không thay thế danh mục ngành/chương trình chính thức.
+- Hai hành trình hướng dẫn thực tập chuyên ngành và đồ án/thực tập tốt nghiệp; đối chiếu bảng UC03–UC27 trong tài liệu mô tả dự án, giữ khác biệt điểm nơi thực tập với đánh giá phản biện/hội đồng.
+- Checklist sáu mục lưu LocalStorage trên trình duyệt, có tiến độ và nút bỏ chọn; không đại diện việc đã nộp hồ sơ.
+- Sáu cẩm nang: CV, email, phỏng vấn, báo cáo, thuyết trình, quản lý phiên bản/thời gian; tìm kiếm không dấu và trạng thái không có kết quả. Nội dung tự biên tập được ghi là hướng dẫn tham khảo, không phải quy định chính thức.
+- Tra cứu FAQ; lịch bốn ngày lễ sắp tới dùng `VinhUniCalendar.occurrences` và `describe` hiện có. Không tạo dữ liệu ngày lễ thứ hai, không gán sự kiện trường chưa xác nhận.
+- Thư viện ảnh tư liệu liên kết bài thật, nguồn ảnh giữ các tệp CET đã có. Không tải ảnh stock/AI hoặc ảnh từ website tham khảo.
+- Bản tin: 14 bài cũ + 8 tóm lược bổ sung = 22. Toàn bộ được tìm kiếm/lọc chủ đề/lọc năm, sắp xếp, phân trang 6 bài, đổi lưới/danh sách. Trạng thái bộ lọc nằm trong URL; bài mới mở bằng `/tin-tuc/?bai=<id>`.
+- Chi tiết cũ và mới có sao chép liên kết, thanh tiến trình đọc, liên kết đọc thêm; nút về đầu trang. Bài dựa vào bảng tin FIT được ghi rõ chưa có trang toàn văn riêng.
+- Header/hero/slider/LED/countdown/hiệu ứng được tái sử dụng. Footer thêm cẩm nang và Facebook người dùng cung cấp. Bổ sung description chuyên trang và alt ảnh.
+
+### Nguồn và kiểm chứng nội dung
+
+- Nghiên cứu bố cục tin, phân nhóm và điều hướng: https://news.mit.edu/ ; https://www.ox.ac.uk/ ; https://hust.edu.vn/ . Chỉ tham khảo cách tổ chức, không chép nội dung hoặc ảnh.
+- Cơ cấu khoa và thành lập trường: https://vinhuni.edu.vn/Pages/Display.aspx/dau-c/Pages/cong-bo-nghi-quyet-thanh-lap-truong-ky-thuat-va-cong-nghe-thuoc-truong-dai-hoc-vinh-va-trao-cac-quyet-dinh-bo-nhiem-ban-giam-hieu-truong-ky-thuat-va-cong-nghe-c11l0v0p0a161928.html . Ngày sự kiện 02/7/2026 được trình bày riêng với ngày đăng bài cũ.
+- Sứ mạng, thông tin liên hệ, đầu mối thư viện/người học/doanh nghiệp và thông báo tháng 12: https://vinhuni.edu.vn/trang-chu.html . Không tự đặt tầm nhìn của CET.
+- 8 bài bổ sung: PreSET/Monash (14/12/2026); TOCFL (10/12/2026); HSK (09/12/2026); tuyển giảng viên (04/12/2026); danh mục K66 và 3 trang CNTT/AI/ô tô (07/10/2025). URL gốc được lưu ngay trong từng bài ở `templates/news/public_extra.html`.
+- Trang danh mục chương trình: https://phongdaotao.vinhuni.edu.vn/chuong-trinh-nganh-dao-tao-tu-khoa-66-nam-2025/seo/64-chuonng-trinh-nganh-dao-tao-dai-hoc-chinh-quy-khoa-66-nam-tuyen-sinh-2025-136014 . Các link chương trình con được xác nhận từ danh mục; không diễn giải đề cương khi không đọc được toàn văn.
+- Bảng tin FIT: https://fit.vinhuni.edu.vn/news.html . Facebook và Google Drive không truy cập được trong lượt này; logo cũ do người dùng cung cấp được bảo toàn. Một số nguồn CET trả 403, không xem đó là toàn văn đã kiểm chứng.
+
+### File thay đổi
+
+- Mới: `templates/public_academic.html`, `templates/news/public_extra.html`, `static/css/academic-portal.css`, `static/js/academic-portal.js`.
+- Sửa: `templates/home.html`, `templates/news/base.html`, `templates/news/list.html`, `templates/news/detail.html`, `templates/public_header.html`, `templates/public_footer.html`, tài liệu này.
+
+### Kiểm tra thực tế
+
+- `manage.py check`: 0 lỗi; `node --check static/js/academic-portal.js`: đạt; `git diff --check`: đạt.
+- HTTP: 54 route/tài nguyên nội bộ trên trang chủ, đăng nhập, danh sách và chi tiết tin trả 200; không có anchor nội bộ bị thiếu.
+- Browser localhost: tab hướng dẫn + phím mũi tên; checklist giữ sau reload rồi reset; tìm cẩm nang có/không kết quả; news 22 bài/4 trang, tìm TOCFL, tìm không dấu, lọc Đào tạo + 2025 ra 4 bài, dạng danh sách; mở bài mới và nguồn; chi tiết cũ có công cụ đọc.
+- Kiểm tra calendar chuyển sang tháng 2/2027 có 6–8/2 Tết Nguyên đán, tooltip bằng bàn phím; tắt trang trí vẫn có countdown, lịch và agenda. Thử chuyển slide, menu di động mở/đóng. Console không có lỗi JavaScript trong thao tác được kiểm tra.
+- Viewport 1440x900, 768x1024, 390x844: không tràn ngang; ảnh đã tải không lỗi; countdown di động vẫn có. Không đo FPS hoặc giả lập thiết bị cảm ứng thật.
+
+### Cần Backend hỗ trợ nếu mở rộng tiếp
+
+- 22 bài là số thực tế, chưa đạt 30–50; không nhân bản bài hoặc dựng thêm thông tin để đủ số lượng. Bài tóm lược mới không dùng ảnh không đúng sự kiện.
+- Cần cơ chế biên tập/quản trị nguồn và URL riêng nếu muốn nội dung tăng thường xuyên, metadata/SEO phía server cho 8 bài mới. Hiện mỗi bài mới là một URL query có thể mở và chia sẻ, được dựng bằng JavaScript; không có metadata riêng phía server.
+- Cần nguồn thông báo đã xác nhận và quy trình cập nhật để hiển thị hạn nộp, lịch bảo vệ hay vị trí việc làm đang mở. Cổng công khai chưa tích hợp hồ sơ cá nhân hoặc lịch học vụ của tài khoản.
+
+
+### Sửa tên trường ở sidebar và độ rõ LED — 15/12/2026
+
+- Theo yêu cầu mới: ưu tiên web desktop Windows, không tiếp tục thiết kế/kiểm thử riêng cho điện thoại.
+- `templates/base.html`, `static/css/style.css`: tên trường sidebar chia 2 dòng đầy đủ, font Segoe UI/Inter, điều chỉnh logo và khoảng cách; không bị cắt ngang.
+- `static/css/seasonal.css`, `static/js/seasonal.js`: bóng LED đậm và lớn hơn nhẹ, dây võng từ 6 lên 12px, vùng treo 30px; nhịp sáng giữ opacity 0.94–1, không animate shadow. Cập nhật phiên bản cache trên home/news/login/base.
+- Kiểm tra localhost desktop 1440x900: tên trường đủ chữ (scrollWidth bằng clientWidth 116px), mở/thu sidebar trở lại đúng trạng thái; LED hiển thị đường võng. Đăng xuất về trang chủ. Django check 0 lỗi, cú pháp JS và diff check đạt. Chưa commit/push.
+
+### Lịch cá nhân sinh viên — 19/12/2026
+
+- `templates/portals/_student_calendar.html`, `static/js/student-calendar.js`, `static/css/student-calendar.css`: lịch nhỏ trên cổng sinh viên; lấy các mốc chốt đề tài, nộp minh chứng tiến độ và báo cáo cuối từ đợt thuộc hồ sơ sinh viên đang xem. Bấm ngày để đọc hạn và mở đúng bước; có điều hướng tháng, về hôm nay và danh sách hạn gần nhất.
+- Tăng độ tương phản, cỡ chữ và nét đánh dấu theo góp ý khi xem trên Windows. Khi chưa có hồ sơ/mốc, lịch hiện trạng thái chờ, không tạo hạn giả.
+- Đã thử trên localhost: chuyển tháng, không tràn ngang ở khung desktop; dựng ba mốc trong giao dịch thử rồi rollback để xác nhận dữ liệu và liên kết. Tài khoản demo sinh viên trong `dev.sqlite3` là dữ liệu cục bộ, không theo Git.

@@ -2,6 +2,7 @@
 {% load static %}
 
 {% block title %}Cổng Sinh Viên Tốt Nghiệp - {{ persona_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/student-calendar.css' %}?v=20261215c">{% endblock %}
 
 {% block content %}
 <div class="space-y-6 max-w-6xl mx-auto">
@@ -60,6 +61,8 @@
             </a>
         </div>
     </section>
+
+    {% include 'portals/_student_calendar.html' %}
 
     <!-- ================= BƯỚC 1: GVHD PHỤ TRÁCH ================= -->
     {% if active_step == '1' %}
@@ -824,3 +827,4 @@
 </div>
 {% endif %}
 {% endblock %}
+{% block extra_js %}<script src="{% static 'js/student-calendar.js' %}?v=20261215b" defer></script>{% endblock %}

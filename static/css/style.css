@@ -28,6 +28,24 @@ body {
 #mainSidebar .drum-watermark img {
   filter: none !important;
 }
+#mainSidebar .sidebar-header { padding-inline: 12px; gap: 8px; }
+#mainSidebar .sidebar-brand { flex: 1; gap: 10px; }
+#mainSidebar .sidebar-brand > img { width: 44px; height: 44px; }
+#mainSidebar .nav-header-text { min-width: 0; white-space: normal; }
+#mainSidebar .sidebar-brand-title {
+  display: block;
+  font: 650 12px/1.45 "Segoe UI", Inter, Arial, sans-serif;
+  letter-spacing: .015em;
+  color: #fff;
+}
+#mainSidebar .sidebar-brand-subtitle {
+  display: block;
+  margin-top: 3px;
+  font: 500 9px/1.3 "Segoe UI", Inter, Arial, sans-serif;
+  letter-spacing: .07em;
+  color: #e7cdd2;
+}
+#mainSidebar .sidebar-header > button { width: 28px; height: 30px; }
 /* The compact rail keeps the drum and uses one clear icon target per section. */
 #mainSidebar.sidebar-collapsed .drum-watermark {
   display: block !important;

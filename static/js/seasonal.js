@@ -98,14 +98,14 @@
       const bulbs = Array.from({length: count}, (_, i) => {
         const x = Math.round(12 + gap * (i + .5));
         const t = (x % groupWidth) / groupWidth;
-        const drop = Math.round(2 + 6 * 4 * t * (1 - t));
+        const drop = Math.round(2 + 12 * 4 * t * (1 - t));
         return `<span class="sd-bulb sd-bulb--${i % 4}" style="left:${x}px;top:${drop}px;--tilt:${[-9, 7, -5, 10][i % 4]}deg;--phase:${(i * 1.7) % 7}s"><i></i></span>`;
       }).join('');
       let path = 'M0 2';
       for (let i = 0; i < groups; i++) {
-        path += ` Q${Math.round((i + .5) * groupWidth)} 14 ${Math.round((i + 1) * groupWidth)} 2`;
+        path += ` Q${Math.round((i + .5) * groupWidth)} 26 ${Math.round((i + 1) * groupWidth)} 2`;
       }
-      s.innerHTML = `<svg class="sd-wire" viewBox="0 0 ${width} 22" preserveAspectRatio="none" aria-hidden="true"><path d="${path}"/></svg>${bulbs}`;
+      s.innerHTML = `<svg class="sd-wire" viewBox="0 0 ${width} 30" preserveAspectRatio="none" aria-hidden="true"><path d="${path}"/></svg>${bulbs}`;
     }
   };
   const updatePublicHeader = () => {

@@ -120,8 +120,9 @@
             padding-right: 0 !important;
         }
     </style>
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261215_workspace2">
-    <link rel="stylesheet" href="{% static 'css/seasonal.css' %}?v=20261215_calendar1">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261215_sidebar2">
+    {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'css/seasonal.css' %}?v=20261215_led2">
     {% block extra_head %}{% endblock %}
 </head>
 <body class="h-screen w-screen overflow-hidden flex bg-slate-100 font-sans antialiased text-slate-800">
@@ -139,16 +140,16 @@
 
         <!-- Header Sidebar: Logo ĐH Vinh & Nút Thu phóng -->
         <div class="sidebar-header h-20 border-b border-white/10 flex items-center justify-between px-4 shrink-0 relative z-10 bg-white/5 backdrop-blur-xs">
-            <div class="flex items-center gap-3 overflow-hidden">
+            <div class="sidebar-brand flex items-center gap-3 min-w-0">
                 <!-- Logo chuẩn Trường Đại học Vinh -->
                 <img src="{% static 'images/logo_cet_vinhuni.png' %}"
                      alt="Logo Trường Kỹ thuật và Công nghệ – Trường Đại học Vinh"
                      class="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0 drop-shadow-md">
-                <div class="nav-header-text truncate">
-                    <span class="font-academic font-bold text-white tracking-wider text-xs sm:text-sm leading-tight uppercase block">
-                        TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ
+                <div class="nav-header-text">
+                    <span class="sidebar-brand-title">
+                        TRƯỜNG KỸ THUẬT<br>VÀ CÔNG NGHỆ
                     </span>
-                    <span class="text-[10px] text-slate-300 font-sans tracking-wider block uppercase">
+                    <span class="sidebar-brand-subtitle">
                         ĐẠI HỌC VINH
                     </span>
                 </div>
@@ -998,6 +999,6 @@
     <script src="{% static 'js/main.js' %}" defer></script>
     <script src="{% static 'js/seasonal-core.js' %}?v=20261215_calendar1" defer></script>
     <script src="{% static 'js/seasonal-art.js' %}?v=20261215_s7" defer></script>
-    <script src="{% static 'js/seasonal.js' %}?v=20261215_calendar1" defer></script>
+    <script src="{% static 'js/seasonal.js' %}?v=20261215_led2" defer></script>
 </body>
 </html>
