@@ -1,6 +1,6 @@
 /*
  * Seasonal UI — trang trí theo mùa / ngày lễ, thuần giao diện.
- * Nguyên tắc: tĩnh là mặc định, chuyển động chỉ là điểm nhấn hiếm (mở trang + 20–45s/lần trên trang công khai),
+ * Nguyên tắc: tĩnh là mặc định, chuyển động chỉ là điểm nhấn hiếm (mở trang + nhịp ngắn cục bộ),
  * chỉ trong các vùng được quy hoạch (logo, thanh header, banner), không phủ toàn màn hình.
  */
 (() => {
@@ -35,7 +35,7 @@
     if (MODES.includes(m)) mode = m; else if (localStorage.getItem('vinhuni_effects') === 'off') mode = 'off';
   } catch (_) {}
   const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
-  const canMove = () => mode === 'auto' && !reducedQuery.matches && window.innerWidth >= 640;
+  const canMove = () => mode === 'auto' && !reducedQuery.matches;
 
   // ---------- Ngày / mùa / chủ đề hiện tại ----------
   const realToday = () => C.todayVN();
@@ -72,21 +72,40 @@
       badge.innerHTML = A.badge(state.theme);
     }
   };
+  const air = season => {
+    const count = {spring:8,summer:9,autumn:5,winter:24}[season];
+    const glyph = A.airborne(season);
+    return Array.from({length:count}, (_,i) => {
+      const size = glyph ? rand(12,season === 'spring' ? 19 : 24) : rand(2,6);
+      const x = 42 + (i+Math.random())*51/count;
+      const speed = rand(6,11);
+      // Distribute the phases independently of position so the particles do not form a line.
+      const phase = (i * .618 + Math.random() * .18) % 1;
+      const sway = season === 'winter' ? rand(-60,24) : rand(-105,-42);
+      return `<i style="--x:${x}%;--size:${size}px;--sway:${sway}px;--alpha:${rand(.58,.95)};--speed:${speed}s;--delay:-${speed*phase}s">${glyph}</i>`;
+    }).join('');
+  };
   const decorateArt = () => {
-    for (const header of $$('.site-header, .app-header')) {
-      let garden = header.querySelector('.sd-garden');
-      if (mode === 'off') { garden?.remove(); continue; }
-      if (!garden) {
-        garden = document.createElement('span');
-        garden.className = 'sd-garden';
-        garden.setAttribute('aria-hidden','true');
-        header.append(garden);
+    const slots = [
+      ['.site-header .brand-row', 'sd-garden', A.scene],
+      ['.hero-shade', 'sd-air', air],
+      ['.public-footer', 'sd-motif', A.motif]
+    ];
+    for (const [selector, classes, draw] of slots) {
+      for (const host of $$(selector)) {
+        let art = host.querySelector(':scope > [data-sd-art]');
+        if (mode === 'off') { art?.remove(); continue; }
+        if (!art) {
+          art = document.createElement('span');
+          art.className = classes;
+          art.dataset.sdArt = '';
+          art.setAttribute('aria-hidden','true');
+          host.insertBefore(art, host.querySelector(':scope > .header-status'));
+        }
+        if (art.dataset.season === state.season) continue;
+        art.dataset.season = state.season;
+        art.innerHTML = draw(state.season);
       }
-      if (garden.dataset.season === state.season) continue;
-      garden.dataset.season = state.season;
-      garden.innerHTML = ['left','right'].map(side =>
-        '<span class="sd-branch sd-branch--' + side + '">' + A.branch(state.season,side==='right') + '</span>'
-      ).join('');
     }
   };
   const ensureStrips = () => {
@@ -103,7 +122,7 @@
       s.dataset.renderKey = key;
       s.dataset.theme = state.theme;
       if (mode === 'off' || width < 320) { s.innerHTML = ''; continue; }
-      if (state.season !== 'winter' && state.theme !== 'xmas') {
+      if (state.season !== 'winter') {
         s.innerHTML = '';
         continue;
       }
@@ -114,8 +133,8 @@
       const bulbs = Array.from({length: count}, (_, i) => {
         const x = Math.round(12 + gap * (i + .5));
         const t = (x % groupWidth) / groupWidth;
-        const drop = Math.round(2 + 12 * 4 * t * (1 - t));
-        return `<span class="sd-bulb sd-bulb--${i % 4}" style="left:${x}px;top:${drop}px;--tilt:${[-9, 7, -5, 10][i % 4]}deg;--phase:${(i * 1.7) % 7}s"><i></i></span>`;
+        const drop = 2 + 48 * t * (1 - t);
+        return `<span class="sd-bulb sd-bulb--${i % 4}" style="left:${x}px;top:${drop}px;--tilt:${[-9, 7, -5, 10][i % 4]}deg"><i><b></b></i></span>`;
       }).join('');
       let path = 'M0 2';
       for (let i = 0; i < groups; i++) {
@@ -128,7 +147,8 @@
     const header = document.querySelector('.site-header');
     const utility = document.querySelector('.utility-bar');
     if (!header || !utility) return;
-    root.dataset.headerCondensed = header.getBoundingClientRect().bottom <= utility.getBoundingClientRect().bottom + 2 ? 'true' : 'false';
+    const condensed = String(header.getBoundingClientRect().bottom <= utility.getBoundingClientRect().bottom + 2);
+    if (root.dataset.headerCondensed !== condensed) root.dataset.headerCondensed = condensed;
   };
   const ensureControls = () => {
     if (document.querySelector('.sd-settings')) return;
@@ -180,6 +200,7 @@
     root.dataset.season = state.season;
     root.dataset.seasonTheme = state.theme;
     root.dataset.effects = mode;
+    root.toggleAttribute('data-sd-paused',document.hidden);
     root.dataset.motion = canMove() ? 'on' : 'off';
     decorateLogos(); decorateArt(); renderStrips(); renderLabels(); renderControls();
     if (dev.panel) syncPanel();
@@ -188,7 +209,14 @@
   // ---------- Điểm nhấn chuyển động (WAAPI, tự gỡ sau khi chạy) ----------
   const live = new Set();
   let introTimer = 0;
-  const cancelAll = () => { clearTimeout(introTimer); for (const a of Array.from(live)) a.cancel(); live.clear(); $$('.sd-fx').forEach(el => el.remove()); };
+  const cancelAll = () => {
+    clearTimeout(introTimer);
+    clearTimeout(ledTimer);
+    clearTimeout(timer);
+    for (const animation of live) animation.cancel();
+    live.clear();
+    $$('.sd-fx').forEach(el => el.remove());
+  };
   const play = (el, frames, opt) => {
     const a = el.animate(frames, Object.assign({fill: 'backwards', easing: 'cubic-bezier(.4,0,.2,1)'}, opt));
     live.add(a);
@@ -204,63 +232,148 @@
   const sv = (inner, vb, w, h) => `<svg viewBox="${vb}" width="${w}" height="${h}" fill="none" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
   const petal = (fill, stroke, s) => sv(`<path d="M12 2C19 6 19 17 12 22C5 17 5 6 12 2Z" fill="${fill}" fill-opacity=".6" stroke="${stroke}" stroke-width="1.2"/>`, '0 0 24 24', s, s);
 
-  const fall = (el, dx, dy, spin, ms, op, delay) => play(el, [
-    {transform: 'translate(0,0) rotate(0deg)', opacity: 0},
-    {transform: `translate(${dx * .25}px,${dy * .3}px) rotate(${spin * .3}deg)`, opacity: op, offset: .2},
-    {transform: `translate(${-dx * .1}px,${dy * .6}px) rotate(${spin * .6}deg)`, opacity: op, offset: .6},
-    {transform: `translate(${dx}px,${dy}px) rotate(${spin}deg)`, opacity: 0}], {duration: ms, delay: delay || 0});
-
-  // Keep motion local to the two branches, with no page-sized overlay.
   const scope = document.querySelector('.app-header') ? 'app' : 'public';
+  const visible = el => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight;
+  };
+
+  // One timer for the visible strand. Spread highlights over distinct sections.
+  let ledTimer = 0;
+  const scheduleLights = (first = false) => {
+    clearTimeout(ledTimer);
+    if (!canMove() || document.hidden || state.season !== 'winter') return;
+    ledTimer = setTimeout(() => {
+      const strand = $$('.sd-header-strip:not(:empty)').find(visible);
+      if (strand && !busy()) {
+        const bulbs = $$('.sd-bulb i', strand);
+        const groups = scope === 'app' || bulbs.length < 25 ? 2 : 3;
+        const dimAt = first || Math.random() < .55 ? -1 : Math.floor(rand(0,groups));
+        const start = Math.floor(rand(0,groups));
+        for (let i=0; i<groups; i++) {
+          const zone = (i+start)%groups;
+          const bulb = bulbs[Math.floor((zone+rand(.08,.92))*bulbs.length/groups)];
+          if (!bulb) continue;
+          const dim = i === dimAt;
+          const timing = {duration:rand(2100,2450), delay:i*270, easing:'linear'};
+          const rest = {opacity:1, transform:'scale(1)', easing:'ease-in-out'};
+          const peak = {opacity:dim ? .26 : 1, transform:dim ? 'scale(.92)' : 'scale(1.17)', easing:'ease-in-out'};
+          play(bulb,[rest,{...peak,offset:.4},{...peak,offset:.59},rest],timing);
+          if (!dim) play(bulb.firstElementChild,
+            [{opacity:0},{opacity:1,offset:.37},{opacity:1,offset:.6},{opacity:0}],timing);
+        }
+      }
+      scheduleLights();
+    }, first ? 450 : rand(3050,4150));
+  };
+
+  const drift = (host,season) => {
+    const leaf = season === 'autumn';
+    const count = season === 'spring' ? 2 : 1;
+    const html = leaf ? A.parts.svg(A.parts.blade(2,18,-32,.53,A.parts.autumn[0]),'0 0 24 24','sd-falling-leaf')
+      : season === 'winter' ? A.parts.svg(A.parts.flake(12,12,10,0,'var(--sd-ice)',1.4),'0 0 24 24','sd-ice')
+      : season === 'summer' ? petal('#ff7547','#cb3b21',15) : petal('#ffbecb','#db627c',15);
+    const size = leaf ? 25 : 17;
+    for (let i=0; i<count; i++) {
+      const distance = Math.min(50,host.clientWidth*rand(.16,.26))*(season === 'summer'?1:-1);
+      const fx = mk(host,html,{left:(({spring:74,summer:19,autumn:74,winter:46}[season])+10*i)+'%',top:season==='summer'?'65%':'27%',width:size+'px',height:size+'px'});
+      const point = (x,y,angle,opacity,offset) => ({
+        transform:'translate('+distance*x+'px,'+y+'px) rotate('+angle+'deg)',opacity,offset,
+        easing:'cubic-bezier(.34,.12,.52,.98)'
+      });
+      const frames = leaf ?
+        [point(.3,0,-20,0,0),point(1,14,39,.96,.26),point(-.65,41,-35,1,.6),point(.5,65,107,0,1)] :
+        [point(0,0,5,0,0),point(.46,-6,32,.92,.25),point(1.1,14,99,.85,.64),point(.73,season==='summer'?24:57,165,0,1)];
+      play(fx,frames,{duration:leaf?4250:rand(2700,3550),delay:i*560+(season==='spring'?600:0),easing:'linear'});
+    }
+  };
+  const flourish = host => {
+    if (host.getAnimations({subtree:true}).length) return;
+    const cap = host.querySelector('.sd-cap');
+    const maple = host.querySelector('.sd-maple');
+    const halo = host.querySelector('.sd-halo');
+    const flowers = $$('.sd-flower',host);
+    const ice = host.querySelector('.sd-flake');
+    if (cap) {
+      play(cap,[{transform:'none'},{transform:'rotate(-6deg)'},{transform:'rotate(2deg)'},{transform:'none'}],{duration:1650});
+      play(cap.querySelector('.sd-pom'),[{transform:'none'},{transform:'translate(1px,-4px)'},{transform:'translate(-2px,2px)'},{transform:'none'}],{delay:180,duration:1500});
+    } else if (maple) {
+      play(maple,[{transform:'none'},{transform:'translate(-3px,-4px) rotate(20deg)'},{transform:'rotate(-10deg)'},{transform:'none'}],{duration:2100});
+    } else if (halo) {
+      play(halo,[{transform:'none'},{transform:'rotate(9deg)',opacity:.72},{transform:'none'}],{duration:2100});
+    } else if (flowers.length) {
+      flowers.forEach((flower,i)=>play(flower,[
+        {transform:'scale(1)'},{transform:'scale(1.2) rotate(14deg)'},{transform:'scale(1)'}
+      ],{delay:i*180,duration:1600}));
+    } else if (ice) {
+      play(ice,[{opacity:1,transform:'none'},{opacity:.52,transform:'rotate(-32deg)'},{opacity:1,transform:'none'}],{duration:2400});
+    } else {
+      play(host.querySelector('svg'),[{transform:'none'},{transform:'translateY(-4px) rotate(-7deg)'},{transform:'none'}],{duration:1800});
+    }
+  };
+
+  // A breeze starts in a different blossom each time, then releases a pair of petals.
+  const breeze = (garden, welcome) => {
+    const flowers = $$('.sd-flower',garden);
+    if (!flowers.length) return;
+    const start = welcome ? 1 : Math.floor(Math.random()*flowers.length);
+    const count = welcome ? 4 : 3;
+    for (let i=0; i<count; i++) {
+      const flower = flowers[(start+i)%flowers.length];
+      play(flower,[
+        {transform:welcome?'scale(.25) rotate(-18deg)':'none',opacity:welcome ? .3 : 1},
+        {transform:'scale(1.13) rotate(11deg)',opacity:1},
+        {transform:'scale(.96) rotate(-6deg)'},
+        {transform:'none'}
+      ],{duration:welcome?1850:2850,delay:i*310});
+    }
+  };
+  let beat = 0;
   const runEgg = welcome => {
     if (!canMove() || document.hidden) return false;
-    const branches = $$('.sd-branch').filter(el => {
-      const r=el.getBoundingClientRect();
-      return r.width && r.top >= 0 && r.bottom <= innerHeight;
-    });
-    if (!branches.length) return false;
-    const branch = branches[Math.floor(Math.random()*branches.length)];
-    for (const item of welcome ? branches : [branch]) {
-      const art = item.querySelector('svg');
-      play(art,[{transform:'rotate(0)'},{transform:'rotate(2.7deg)'},{transform:'rotate(-1deg)'},{transform:'rotate(0)'}],{duration:3450});
-      if (state.season==='spring') {
-        const flower = item.querySelectorAll('.sd-flower')[1];
-        if (flower) play(flower,[{transform:'scale(.55)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:2300});
-      }
+    const garden = document.querySelector('.sd-garden');
+    const badge = document.querySelector('.sd-badge');
+    const season = state.season;
+    if (!welcome) beat++;
+    if (badge && visible(badge) && (welcome || scope==='app' || beat%2===0)) flourish(badge);
+    if (garden && visible(garden)) {
+      if (season === 'spring') {
+        breeze(garden,welcome);
+        if (!welcome) drift(garden,season);
+      } else if (season === 'summer') {
+        play(garden.querySelector('.sd-rays'),[
+          {opacity:welcome ? .4 : 1,transform:'none'},
+          {opacity:.57,transform:'rotate(-6deg) scale(.9)'},
+          {opacity:1,transform:'rotate(5deg) scale(1.1)'},
+          {opacity:1,transform:'none'}
+        ],{duration:4250});
+        drift(garden,season);
+      } else if (season === 'winter') {
+        const crystals = $$('.sd-flake',garden);
+        const ice = crystals[beat%crystals.length];
+        play(ice,[{transform:'none'},{transform:'rotate(60deg)',opacity:.55},{transform:'rotate(120deg)',opacity:1}],{duration:3200});
+        if (!welcome && beat%2) drift(garden,season);
+      } else drift(garden,season);
+      return true;
     }
-    if (welcome) {
-      const badge = document.querySelector('.sd-badge svg');
-      if (badge) play(badge,[{transform:'translateY(-4px) rotate(-9deg)'},{transform:'rotate(5deg)'},{transform:'rotate(0)'}],{duration:2400});
-    }
-    if (scope==='app') return true;
-    const size=state.season==='autumn'?21:16;
-    const right=branch.classList.contains('sd-branch--right');
-    const particle = {
-      spring: () => petal(right?'#ffe292':'#ffadbb',right?'#da8c1b':'#dd6284',size),
-      summer: () => petal('#ff6946','#d63822',size),
-      autumn: () => A.parts.svg(A.parts.blade(3,18,-36,.52,A.parts.autumn[0]),'0 0 24 24','sd-falling-leaf'),
-      winter: () => A.parts.svg(A.parts.flake(12,12,10,0,'var(--sd-ice)',1.6),'0 0 24 24','sd-ice')
-    };
-    const host=branch.parentElement;
-    const room=host.clientHeight-branch.offsetHeight*.5-size-4;
-    if (room>12 && branch.clientWidth>55) {
-      const count=state.season==='winter'||state.season==='spring'?2:1;
-      for(let i=0;i<count;i++){
-        const d=mk(host,particle[state.season](),{
-          width:size+'px',height:size+'px',top:branch.offsetHeight*.5+'px',
-          [right?'right':'left']:branch.clientWidth*(.39+i*.23)+'px'
-        });
-        fall(d,(right?-1:1)*Math.min(24,branch.clientWidth*.18),room,state.season==='autumn'?145:82,3300,.96,400+i*650);
-      }
-    }
-    return true;
+    const accent = $$('.sd-motif').find(visible);
+    if (accent) flourish(accent);
+    return Boolean(accent || badge);
   };
+
+  document.addEventListener('pointerover',event=>{
+    if (!canMove() || document.hidden) return;
+    const target = event.target.closest('.logo-wrap,.public-footer__brand');
+    if (!target || target.contains(event.relatedTarget)) return;
+    const art = target.querySelector('.sd-badge') || target.closest('.public-footer')?.querySelector('.sd-motif');
+    if (art && !art.getAnimations({subtree:true}).length) flourish(art);
+  });
 
   // ---------- Lịch xuất hiện ----------
   let timer = 0;
   const busy = () => {
     const el = document.activeElement;
-    if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return true;
+    if (el && !el.closest('.sd-settings') && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return true;
     for (const m of $$('dialog[open], [role="dialog"], [aria-modal="true"], .fixed.inset-0')) {
       if (m.closest('.sd-dev')) continue;
       const cs = getComputedStyle(m);
@@ -269,12 +382,16 @@
     return false;
   };
   const schedule = () => {
+    scheduleLights(true);
+    scheduleAmbient();
+  };
+  const scheduleAmbient = () => {
     clearTimeout(timer);
-    if (scope !== 'public' || !canMove() || document.hidden) return;
+    if (!canMove() || document.hidden) return;
     timer = setTimeout(() => {
       if (!busy()) runEgg(false);
-      schedule();
-    },rand(20000,45000));
+      scheduleAmbient();
+    },scope === 'app' ? rand(11500,17000) : rand(5300,8100));
   };
   const intro = () => {
     if (!canMove() || document.hidden) return;
@@ -289,6 +406,7 @@
     const previous = state.season;
     cancelAll();
     renderAll();
+    if (previous !== state.season) beat = 0;
     if (preview && previous !== state.season) runEgg(true);
     schedule();
   };
@@ -318,7 +436,11 @@
   });
   document.addEventListener('change', e => { if (e.target.matches('[data-fx-mode]')) setMode(e.target.value); if(e.target.matches('input[data-appearance]'))window.VinhUniAppearance?.set(e.target.dataset.appearance,e.target.value); });
   document.addEventListener('keydown', e => { if(e.key==='Tab'){ const panel=document.querySelector('.sd-settings__panel');if(panel&&!panel.hidden){const controls=[...panel.querySelectorAll('button,input')].filter(x=>!x.disabled);const first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}} if (e.key === 'Escape' && !document.querySelector('.sd-settings__panel')?.hidden) { closeControls(); document.querySelector('[data-fx-open]')?.focus(); } });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); cancelAll(); } else { dayCheck(); schedule(); } });
+  document.addEventListener('visibilitychange', () => {
+    root.toggleAttribute('data-sd-paused',document.hidden);
+    if (document.hidden) cancelAll();
+    else { dayCheck(); schedule(); }
+  });
   reducedQuery.addEventListener?.('change', () => { refresh(); });
   let resizeT = 0;
   window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { const m = canMove() ? 'on' : 'off'; if (m !== root.dataset.motion) { refresh(); } else renderStrips(); updatePublicHeader(); }, 200); });
@@ -365,12 +487,12 @@
         const id = panel.querySelector('[data-k="event"]').value, off = Number(panel.querySelector('[data-k="offset"]').value);
         if (id) { const o = C.occurrences(realToday(), C.EVENTS, 400).find(x => x.ev.id === id && x.start >= realToday().n - 0); if (o) dev.date = iso(o.start + off); }
       }
-      window.__saveDev(); cancelAll(); renderAll();
+      window.__saveDev(); refresh(true);
     });
     panel.addEventListener('click', e => {
       const a = e.target.dataset.a; if (!a) return;
-      if (a === 'egg') { cancelAll(); runEgg(false) || runEgg(true); }
-      if (a === 'reset') { dev = {panel: true}; window.__saveDev(); cancelAll(); renderAll(); }
+      if (a === 'egg') { cancelAll(); runEgg(true); schedule(); }
+      if (a === 'reset') { dev = {panel: true}; window.__saveDev(); refresh(true); }
       if (a === 'hide') { dev.panel = false; window.__saveDev(); panel.remove(); panel = null; }
     });
   };
